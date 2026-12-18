@@ -45,7 +45,9 @@ var optionalData = []string{"Sound", "intro.avi", "outro-am.avi", "outro-pi.avi"
 
 // Install is one checked game install.
 type Install struct {
-	// Lang is the folder name under the installs directory (en, de, ...).
+	// Lang is the install's language code (en, de, ...): the folder name
+	// under an installs directory, or for an install chosen by its path
+	// (InstallAt) the language of its DV.tdb.
 	Lang string
 	// TextLang is the language recognised from DV.tdb ("" when unknown).
 	// Only the port's own strings use it; the simulation never does.
@@ -94,6 +96,9 @@ func DiscoverInstalls(dir string) ([]Install, []RejectedInstall) {
 		if err != nil {
 			bad = append(bad, RejectedInstall{Lang: e.Name(), Root: root, Err: err})
 			continue
+		}
+		if in.TextLang != "" && in.TextLang != in.Lang {
+			in.Warnings = append(in.Warnings, fmt.Sprintf("folder %q holds %q text (DV.tdb)", in.Lang, in.TextLang))
 		}
 		ok = append(ok, in)
 	}
@@ -221,8 +226,21 @@ func CheckInstall(root string) (Install, error) {
 			in.Warnings = append(in.Warnings, "no Data/"+f+" (played without it)")
 		}
 	}
-	if in.TextLang != "" && in.TextLang != in.Lang {
-		in.Warnings = append(in.Warnings, fmt.Sprintf("folder %q holds %q text (DV.tdb)", in.Lang, in.TextLang))
+	return in, nil
+}
+
+// InstallAt checks an install the player chose by its path, such as the
+// game's own installation folder. Its language is the one its DV.tdb holds;
+// only when that is not recognised does the folder name stand in.
+func InstallAt(root string) (Install, error) {
+	in, err := CheckInstall(root)
+	if err != nil {
+		return in, err
+	}
+	if in.TextLang != "" {
+		in.Lang = in.TextLang
+	} else {
+		in.Lang = strings.ToLower(in.Lang)
 	}
 	return in, nil
 }

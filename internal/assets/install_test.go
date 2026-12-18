@@ -119,3 +119,22 @@ func TestCheckInstallRejects(t *testing.T) {
 		}
 	}
 }
+
+// TestInstallAtNamesByText: an install chosen by its path (a GOG folder
+// with any name) gets its language from DV.tdb, not from the folder.
+func TestInstallAtNamesByText(t *testing.T) {
+	for _, lang := range []string{"en", "de"} {
+		src := testdata.Original(lang)
+		if _, err := CheckInstall(src); err != nil {
+			continue
+		}
+		root := mirrorInstall(t, src, nil) // folder "xx"
+		in, err := InstallAt(root)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		if in.Lang != lang || len(in.Warnings) > 0 {
+			t.Errorf("%s: Lang %q, warnings %v", lang, in.Lang, in.Warnings)
+		}
+	}
+}

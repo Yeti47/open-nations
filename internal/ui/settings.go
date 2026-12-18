@@ -44,16 +44,17 @@ func buildSettingsMenu(out *MenuLayout, st *MenuState, label func(uint32, string
 		button(BtnSoundSettings, label(79, "Sound"), 230, 350, 565)
 		button(BtnControlSettings, label(287, "Control"), 230, 380, 565)
 		button(BtnDeleteSave, label(323, "Delete Savegame"), 230, 410, 565) // The original
-		if len(st.Languages) > 1 && !st.InGame {
+		if len(st.Languages) > 0 && !st.InGame {
 			// Port addition below the original four: switching rebuilds
-			// the UI, so not in game.
+			// the UI, so not in game. The picker also leads to the game
+			// folders, so it is there with one install too.
 			button(BtnLanguage, i18n.Text(lang, i18n.Language)+": "+i18n.Name(st.Language), 230, 440, 565)
 		}
 		if !st.InGame {
 			// Port addition: packs apply when a session starts, so not
 			// in game.
 			y := 440
-			if len(st.Languages) > 1 {
+			if len(st.Languages) > 0 {
 				y = 470
 			}
 			button(BtnContentPacks, i18n.Text(lang, i18n.ContentPacks), 230, y, 565)

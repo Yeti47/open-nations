@@ -85,17 +85,32 @@ const (
 	PacksSaveMismatch Key = "packs.save-mismatch"
 	NetMismatchPacks  Key = "multiplayer.mismatch-packs"
 
-	// No game files: the window shown when no install passes the checks.
-	// It is drawn with the Go fonts, the original's are not there.
-	NoGameTitle      Key = "nogame.title"
-	NoGameIntro      Key = "nogame.intro"
-	NoGameBuy        Key = "nogame.buy"
-	NoGameRestart    Key = "nogame.restart"
-	NoGameRejected   Key = "nogame.rejected"
-	NoGameDisclaimer Key = "nogame.disclaimer"
-	NoGameGOG        Key = "nogame.gog"
-	NoGameOpenFolder Key = "nogame.open-folder"
-	NoGameQuit       Key = "nogame.quit"
+	// The game folder window, shown when no install passes the checks and
+	// from Settings > Language. It is drawn with the Go fonts, the
+	// original's may not be there; SetupTitle is also the menu button.
+	NoGameTitle        Key = "nogame.title"
+	NoGameIntro        Key = "nogame.intro"
+	NoGameBuy          Key = "nogame.buy"
+	NoGameDisclaimer   Key = "nogame.disclaimer"
+	NoGameGOG          Key = "nogame.gog"
+	NoGameQuit         Key = "nogame.quit"
+	SetupTitle         Key = "setup.title"
+	SetupFolders       Key = "setup.folders"
+	SetupNone          Key = "setup.none"
+	SetupNotUsable     Key = "setup.not-usable"
+	SetupShadowed      Key = "setup.shadowed"
+	SetupFoundIn       Key = "setup.found"
+	SetupRemove        Key = "setup.remove"
+	SetupInput         Key = "setup.input"
+	SetupAdd           Key = "setup.add"
+	SetupBrowse        Key = "setup.browse"
+	SetupBrowseTitle   Key = "setup.browse-title"
+	SetupPaste         Key = "setup.paste"
+	SetupStart         Key = "setup.start"
+	SetupAdded         Key = "setup.added"
+	SetupReplaced      Key = "setup.replaced"
+	SetupAlreadyListed Key = "setup.already-listed"
+	SetupNotSaved      Key = "setup.not-saved"
 )
 
 // Fallback is the language used when a string has no entry in the
@@ -166,13 +181,27 @@ var catalog = map[string]map[Key]string{
 		NetMismatchPacks:       "The session uses other content packs",
 		NoGameTitle:            "The Alien Nations game files were not found",
 		NoGameIntro:            "Open Nations is an unofficial fan reimplementation of Alien Nations (Die V\xf6lker, 1999). It contains no game content: to play, you need your own copy of the original game.",
-		NoGameBuy:              "Buy Alien Nations on GOG, install it, and copy the contents of the installed game folder (with Bin and Data) into one of these folders:",
-		NoGameRestart:          "Then start Open Nations again.",
-		NoGameRejected:         "Found, but not usable:",
+		NoGameBuy:              "Buy Alien Nations on GOG and install it. Then add the installed game folder (the one with Bin and Data) below.",
 		NoGameDisclaimer:       "Open Nations is not affiliated with or endorsed by the developers, publishers or rights holders of Alien Nations.",
 		NoGameGOG:              "Alien Nations on GOG",
-		NoGameOpenFolder:       "Open the folder",
 		NoGameQuit:             "Quit",
+		SetupTitle:             "Game folders",
+		SetupFolders:           "Alien Nations game folders:",
+		SetupNone:              "none yet",
+		SetupNotUsable:         "not usable",
+		SetupShadowed:          "not used, another folder comes first",
+		SetupFoundIn:           "found automatically",
+		SetupRemove:            "Remove",
+		SetupInput:             "Add a game folder: type or paste its path and press Enter, or browse for it.",
+		SetupAdd:               "Add",
+		SetupBrowse:            "Browse ...",
+		SetupBrowseTitle:       "Choose the Alien Nations game folder",
+		SetupPaste:             "Paste",
+		SetupStart:             "Start",
+		SetupAdded:             "Added: %s",
+		SetupReplaced:          "The %s game folder was replaced",
+		SetupAlreadyListed:     "This folder is already in the list",
+		SetupNotSaved:          "The game folders could not be saved",
 	},
 	"de": {
 		Language:               "Sprache",
@@ -237,13 +266,27 @@ var catalog = map[string]map[Key]string{
 		NetMismatchPacks:       "Die Session verwendet andere Inhaltspakete",
 		NoGameTitle:            "Die Spieldateien von Die V\xf6lker wurden nicht gefunden",
 		NoGameIntro:            "Open Nations ist eine inoffizielle Fan-Neuimplementierung von Die V\xf6lker (Alien Nations, 1999). Es enth\xe4lt keine Spielinhalte: Zum Spielen brauchst du dein eigenes Exemplar des Originalspiels.",
-		NoGameBuy:              "Kaufe Die V\xf6lker bei GOG, installiere es und kopiere den Inhalt des installierten Spielordners (mit Bin und Data) in einen dieser Ordner:",
-		NoGameRestart:          "Starte Open Nations danach neu.",
-		NoGameRejected:         "Gefunden, aber nicht verwendbar:",
+		NoGameBuy:              "Kaufe Die V\xf6lker bei GOG und installiere es. F\xfcge dann unten den installierten Spielordner hinzu (den mit Bin und Data).",
 		NoGameDisclaimer:       "Open Nations steht in keiner Verbindung zu den Entwicklern, Publishern oder Rechteinhabern von Die V\xf6lker und wird nicht von ihnen unterst\xfctzt.",
 		NoGameGOG:              "Die V\xf6lker bei GOG",
-		NoGameOpenFolder:       "Ordner \xf6ffnen",
 		NoGameQuit:             "Beenden",
+		SetupTitle:             "Spielordner",
+		SetupFolders:           "Spielordner von Die V\xf6lker:",
+		SetupNone:              "noch keiner",
+		SetupNotUsable:         "nicht verwendbar",
+		SetupShadowed:          "nicht verwendet, ein anderer Ordner hat Vorrang",
+		SetupFoundIn:           "automatisch gefunden",
+		SetupRemove:            "Entfernen",
+		SetupInput:             "Spielordner hinzuf\xfcgen: Pfad eingeben oder einf\xfcgen und Enter dr\xfccken, oder den Ordner ausw\xe4hlen.",
+		SetupAdd:               "Hinzuf\xfcgen",
+		SetupBrowse:            "Ausw\xe4hlen ...",
+		SetupBrowseTitle:       "Spielordner von Die V\xf6lker w\xe4hlen",
+		SetupPaste:             "Einf\xfcgen",
+		SetupStart:             "Starten",
+		SetupAdded:             "Hinzugef\xfcgt: %s",
+		SetupReplaced:          "Der Spielordner f\xfcr %s wurde ersetzt",
+		SetupAlreadyListed:     "Dieser Ordner ist schon in der Liste",
+		SetupNotSaved:          "Die Spielordner konnten nicht gespeichert werden",
 	},
 }
 

@@ -145,6 +145,8 @@ const (
 	BtnEnhanceDragPan
 	// BtnLanguage opens the language picker from Settings (port addition).
 	BtnLanguage
+	// BtnGameFolders (language picker) opens the game folder window.
+	BtnGameFolders
 	// BtnLanguageFirst + i picks MenuState.Languages[i]; keep it last.
 	BtnLanguageFirst
 )
@@ -596,6 +598,10 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 			out.Buttons = append(out.Buttons, MenuButton{ID: BtnLanguageFirst + MenuButtonID(i),
 				Rect: image.Rect(230, y, 565, y+39), Label: i18n.Name(code), FontSize: 18, Align: AlignCenter})
 		}
+		// Port addition: the game folder window, where the player adds or
+		// removes installs (a fresh run of the program).
+		out.Buttons = append(out.Buttons, MenuButton{ID: BtnGameFolders, Rect: image.Rect(230, 445, 565, 475),
+			Label: i18n.Text(lang, i18n.SetupTitle) + " ...", FontSize: 14, Align: AlignCenter})
 		if !st.LanguageRequired {
 			out.Buttons = append(out.Buttons, MenuButton{ID: BtnBack, Rect: image.Rect(340, 500, 460, 530),
 				Label: tdb(75, "Back"), FontSize: 14, Align: AlignCenter})

@@ -40,26 +40,22 @@ belong to their owners. See [LEGAL.md](LEGAL.md).
    [GOG](https://www.gog.com/en/game/alien_nations). Open Nations supports the
    English and the German version of that release. It checks the game's
    `Bin/AN.exe` and refuses other builds.
-2. Copy the **contents** of the installed game folder (the folder holding
-   `Bin` and `Data`) into a folder named by its language next to where you
-   run Open Nations:
+2. Start Open Nations. The first time, it opens the **game folder window**:
+   type or paste the path of the installed game folder (the one holding `Bin`
+   and `Data`), or pick it with *Browse*, and press *Start*. Open Nations
+   only reads from that folder. Add a second folder for the other language.
+   The list can be changed later under *Settings > Language > Game folders*.
 
-   ```
-   original/
-     en/            English install
-       Bin/AN.exe
-       Data/...
-     de/            German install (optional)
-       Bin/AN.exe
-       Data/...
-   ```
+The language of each folder is recognised automatically. With both languages
+present, Open Nations asks which one to use and remembers the choice
+(`-lang en|de` picks one for a run).
 
-   Use `-installs <dir>` to keep them elsewhere. With both languages present,
-   Open Nations asks which one to use and remembers the choice (`-lang en|de`
-   picks one for a run).
-
-If no usable installation is found, Open Nations opens a window that explains
-this and links the GOG store page.
+Alternatively, copy the game into `original/en/` or `original/de/` (each with
+`Bin` and `Data`) next to the Open Nations program, in the
+`open-nations/original/` folder of your user data folder, or in the working
+directory; these are found without setup. For one run, `-install <folder>`
+(repeatable) or `-installs <dir>` (one subfolder per language) replace all of
+this, and `-setup` opens the game folder window first.
 
 ## Building and running
 

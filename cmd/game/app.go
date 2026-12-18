@@ -42,6 +42,9 @@ type app struct {
 	// net is the multiplayer connection while its menus are open; a
 	// running network game owns it (game.net).
 	net *netSession
+	// gameFolders: the player asked for the game folder window, which
+	// runs in a fresh process once this game has ended (run).
+	gameFolders bool
 }
 
 func run(a *app, w, h int) {
@@ -49,13 +52,16 @@ func run(a *app, w, h int) {
 	if a.cfg != nil && a.cfg.enh.Fullscreen {
 		setFullscreen(true)
 	}
-	ebiten.SetWindowTitle("open-nations — game shell")
+	ebiten.SetWindowTitle("Open Nations")
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	err := ebiten.RunGame(a)
 	a.closeMedia()
 	a.closeNet()
 	if err != nil {
 		log.Fatal(err)
+	}
+	if a.gameFolders {
+		os.Exit(relaunch(true))
 	}
 }
 
@@ -419,6 +425,10 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 	}
 	if a.cfg != nil && st.Screen == ui.MenuBriefing && (btn == ui.BtnBack || btn == ui.BtnOK) {
 		a.cfg.audio.stopVoice()
+	}
+	if btn == ui.BtnGameFolders {
+		a.gameFolders = true
+		return nil
 	}
 	if btn >= ui.BtnLanguageFirst && st.Screen == ui.MenuLanguage {
 		return a.pickLanguage(int(btn - ui.BtnLanguageFirst))
@@ -873,7 +883,7 @@ func clampInt(v, lo, hi int) int {
 }
 
 func (a *app) Update() error {
-	if a.menuShotDone {
+	if a.menuShotDone || a.gameFolders {
 		return ebiten.Termination
 	}
 	if a.outro != nil {

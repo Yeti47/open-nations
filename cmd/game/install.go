@@ -15,8 +15,8 @@ import (
 	"github.com/Yeti47/open-nations/internal/ui"
 )
 
-// Language selection: the game lists the installs under -installs that
-// pass assets.CheckInstall, picks one (-lang, else the stored choice, else
+// Language selection: the game lists the installs it finds (installs.go)
+// that pass assets.CheckInstall, picks one (-lang, else the stored choice, else
 // the only one) and asks with the picker otherwise. The choice is stored
 // in the port's own settings file, next to an.cfg.
 
@@ -24,6 +24,10 @@ import (
 // the original's 46-byte format, so port-only choices live here.
 type portSettings struct {
 	Language string `json:"language,omitempty"`
+	// Installs are the original game's install folders the player chose
+	// (the game folder window, setup.go), searched before the default
+	// original/<lang> folders. Each install's language is read from it.
+	Installs []string `json:"installs,omitempty"`
 	// Multiplayer: the relay server's address, its secret and the
 	// player's name (Windows-1252, as typed).
 	Server string `json:"server,omitempty"`
@@ -155,20 +159,26 @@ func installCodes(valid []assets.Install) string {
 	return strings.Join(codes, ", ")
 }
 
-// noInstallMessage explains, when no install is valid, where installs go
-// and why each candidate was rejected.
-func noInstallMessage(dir string, rejected []assets.RejectedInstall) string {
+// noInstallMessage explains, when no install is valid, where the game
+// looked and why each candidate was rejected.
+func noInstallMessage(src installSources, rejected []assets.RejectedInstall) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "no valid game install in %q.\n", dir)
-	fmt.Fprintf(&b, "Put one complete install of the original game per language there, named by\n")
-	fmt.Fprintf(&b, "language code (%s/en/Bin/AN.exe, %s/en/Data/..., %s/de/...).\n", dir, dir, dir)
-	for _, r := range rejected {
-		if r.Lang != "" {
-			fmt.Fprintf(&b, "  %s: %v\n", r.Lang, r.Err)
-		} else {
-			fmt.Fprintf(&b, "  %v\n", r.Err)
+	b.WriteString("no valid Alien Nations game install found.\n")
+	b.WriteString("Point the game at the installed game folder (the one holding Bin and Data)\n")
+	b.WriteString("with -install <folder>, or in the game folder window (run without -install).\n")
+	if len(src.dirs) > 0 {
+		b.WriteString("Or copy it into one of these folders as <lang>/Bin, <lang>/Data (en, de):\n")
+		for _, d := range src.dirs {
+			fmt.Fprintf(&b, "  %s\n", d)
 		}
 	}
+	for _, p := range src.paths {
+		fmt.Fprintf(&b, "  searched: %s\n", p)
+	}
+	for _, r := range rejected {
+		fmt.Fprintf(&b, "  not usable: %s: %v\n", r.Root, r.Err)
+	}
+	b.WriteString("Alien Nations is sold on GOG: " + gogURL + "\n")
 	return b.String()
 }
 
@@ -194,9 +204,6 @@ func (c *sessionConfig) useInstall(in assets.Install) error {
 
 // languageCodes are the valid installs' codes for the menus.
 func (c *sessionConfig) languageCodes() []string {
-	if len(c.installs) < 2 {
-		return nil
-	}
 	codes := make([]string, len(c.installs))
 	for i, v := range c.installs {
 		codes[i] = v.Lang

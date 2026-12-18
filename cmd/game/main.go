@@ -214,8 +214,11 @@ type game struct {
 var clockStepMS = sim.ClockStepMS
 
 func main() {
-	installsDir := flag.String("installs", "original", "directory with one original game install per language (original/en, original/de, ...)")
-	langFlag := flag.String("lang", "", "language: the install folder to use (en, de, ...); default: the stored choice")
+	var installFlags stringList
+	flag.Var(&installFlags, "install", "the original game's install folder (holding Bin and Data); repeat for more languages. Replaces the stored game folders and the default original/ folders for this run")
+	installsDir := flag.String("installs", "", "folder with one original game install per language (<dir>/en, <dir>/de); default: original/ next to the program, in the user data folder and in the working directory")
+	setupFlag := flag.Bool("setup", false, "open the game folder window first")
+	langFlag := flag.String("lang", "", "language of the install to use (en, de, ...); default: the stored choice")
 	savesFlag := flag.String("saves", "", "save folder (default: <user data dir>/open-nations/Savegames, shared by every language)")
 	tilesPath := flag.String("tiles", "", "debug: a Data directory's .os file; uses that directory without install checks")
 	savePath := flag.String("save", "", "savegame to render")
@@ -268,16 +271,36 @@ func main() {
 	} else {
 		// 2/3: list the installs that pass the checks, then -lang, the
 		// stored choice, or the only one.
-		valid, rejected := assets.DiscoverInstalls(*installsDir)
+		port := loadPortSettings(portPath)
+		src := installSourcesFor(installFlags, *installsDir, port)
+		valid, rejected := usableInstalls(scanInstalls(src))
 		for _, r := range rejected {
-			log.Printf("game: install %q not used: %v", r.Lang, r.Err)
+			log.Printf("game: install %s not used: %v", r.Root, r.Err)
 		}
-		if len(valid) == 0 {
-			fmt.Fprint(os.Stderr, "game: "+noInstallMessage(*installsDir, rejected))
-			if err := showNoGame(*installsDir, rejected); err != nil {
+		if len(valid) == 0 || *setupFlag {
+			// The game folder window runs as its own Ebiten game, so a
+			// start goes through a fresh run of this program.
+			if len(valid) == 0 {
+				fmt.Fprint(os.Stderr, "game: "+noInstallMessage(src, rejected))
+			}
+			if src.explicit && !*setupFlag || *shot != "" {
+				os.Exit(1)
+			}
+			lang := port.Language
+			if lang == "" {
+				lang = systemLanguage()
+			}
+			start, err := runSetup(portPath, lang)
+			if err != nil {
 				log.Printf("game: %v", err)
 			}
-			os.Exit(1)
+			if !start {
+				if len(valid) == 0 {
+					os.Exit(1)
+				}
+				os.Exit(0)
+			}
+			os.Exit(relaunch(false))
 		}
 		for _, v := range valid {
 			for _, w := range v.Warnings {
@@ -285,7 +308,7 @@ func main() {
 			}
 		}
 		var cerr error
-		install, askLang, cerr = chooseInstall(valid, *langFlag, loadPortSettings(portPath).Language)
+		install, askLang, cerr = chooseInstall(valid, *langFlag, port.Language)
 		if cerr != nil {
 			log.Fatalf("game: %v", cerr)
 		}

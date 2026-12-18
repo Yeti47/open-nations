@@ -83,8 +83,11 @@ func TestLanguageSwitch(t *testing.T) {
 			t.Fatal("first-run picker has a Back button")
 		}
 	}
-	if len(lay.Buttons) != len(valid) {
-		t.Fatalf("picker buttons %d, want %d", len(lay.Buttons), len(valid))
+	if len(lay.Buttons) != len(valid)+1 {
+		t.Fatalf("picker buttons %d, want %d languages and Game folders", len(lay.Buttons), len(valid))
+	}
+	if _, ok := lay.Button(ui.BtnGameFolders); !ok {
+		t.Fatal("the picker has no Game folders button")
 	}
 
 	// Pick German (installs are sorted: de, en).
