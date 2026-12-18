@@ -1,0 +1,5 @@
+new:
+  heavy_bow:
+    extends: weapon.battle_bow
+    damage: [28, 40]
+    reload: 30

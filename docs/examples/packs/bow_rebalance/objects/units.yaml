@@ -1,0 +1,8 @@
+# Shared values through a YAML anchor: every archer gets the same toughness.
+override:
+  amazons.archer: &archer
+    max_hp: 120
+    costs: {wood: 2, iron: 1}
+  pimmons.archer: *archer
+  amazons.barracks:
+    gold: 12          # .odb +0xD4: a building's standing charge

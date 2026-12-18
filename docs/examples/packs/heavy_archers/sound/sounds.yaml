@@ -1,0 +1,7 @@
+# Pack sounds (docs/modding/content-packs.md, "Sounds (WAV)"). named: gives sim
+# scripts their sounds (message(..., sound = "horn")).
+# horn.wav is synthesized by gen_sounds.go in this folder; heavy_bow.wav
+# (the shot, objects/units.yaml) was generated with Suno (Pro plan, commercial
+# use) by the author and trimmed to 0.8 s mono.
+named:
+  horn: sound/horn.wav

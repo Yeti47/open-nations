@@ -1,0 +1,10 @@
+new:
+  heavy_archer:
+    extends: amazons.archer
+    max_hp: 90
+    sight: 7
+    weapon: heavy_archers.heavy_bow
+    research: heavy_archers.heavy_bows
+    gold: 70
+    art: art/heavy_archer.yaml
+    sound: sound/heavy_bow.wav   # the shot (frame 7 of the shot set, art/heavy_archer.yaml); made with Suno by the author

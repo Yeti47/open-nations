@@ -1,0 +1,14 @@
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). Generated with PixelLab from a text
+# description of the style; no original art was used as input.
+#
+# The Archer this unit extends has two display sets: walk (MG) and
+# work_alt (ST, the shot). The art must have exactly those. Both sheets
+# were cut from one origin and scaled by 3/4, so the one hotspot fits both.
+# The shot matches the Archer's: 12 frames at 7 a second (the original's
+# default rate), the arrow loosed around frame 7, where the shot sound
+# plays (units.yaml sound:) and the shot flies.
+hotspot: [26, 63]          # the ground anchor in frame pixels (feet + 12, like the Archer's)
+icon: heavy_archer_icon.png
+sets:
+  walk:     {sheet: heavy_archer_walk.png, frame: [54, 54], frames: 8}            # rows MG0..MG7, clockwise from north
+  work_alt: {sheet: heavy_archer_shot.png, frame: [63, 54], frames: 12, fps: 7}  # the shot, same rows

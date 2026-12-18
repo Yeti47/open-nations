@@ -1,0 +1,4 @@
+objects:
+  amazons.archer: {name: Bowwoman}
+research:
+  research.amazons.metallurgy: {name: Metallurgy, description: "Better iron makes better arrowheads – and cheaper."}

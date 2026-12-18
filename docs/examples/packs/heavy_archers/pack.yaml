@@ -1,0 +1,9 @@
+# Example content pack with new records (docs/modding/content-packs.md,
+# "Objects"), port-authored. New objects draw with the art of the object they
+# extend. Run: go run ./cmd/game -packsdir docs/examples/packs -packs heavy_archers
+id: heavy_archers
+name: Heavy archers
+version: 1.0.0
+format: 1
+authors: [Open Nations]
+description: A heavy Archer with its own bow and research, trained at the Barracks.

@@ -1,0 +1,8 @@
+objects:
+  heavy_archers.heavy_archer: {name: Heavy archer}
+research:
+  heavy_archers.heavy_bows:
+    name: Heavy bows
+    description: Longer bows for stronger arms. The Barracks can train Heavy archers.
+messages:
+  heavy_archer_ready: A Heavy archer reports for duty.

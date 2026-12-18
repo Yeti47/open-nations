@@ -1,0 +1,5 @@
+new:
+  heavy_bows:
+    faction: amazons
+    cost: 120
+    prerequisites: [research.amazons.metallurgy]

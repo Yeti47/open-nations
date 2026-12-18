@@ -1,0 +1,8 @@
+objects:
+  heavy_archers.heavy_archer: {name: Schwere Bogenschützin}
+research:
+  heavy_archers.heavy_bows:
+    name: Schwere Bögen
+    description: Längere Bögen für starke Arme. Die Kaserne kann Schwere Bogenschützinnen ausbilden.
+messages:
+  heavy_archer_ready: Eine Schwere Bogenschützin meldet sich zum Dienst.

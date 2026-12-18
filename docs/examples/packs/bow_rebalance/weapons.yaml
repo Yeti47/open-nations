@@ -1,0 +1,2 @@
+override:
+  weapon.battle_bow: {damage: [30, 45], range: 7, reload: 50, hit_chance: 85}
