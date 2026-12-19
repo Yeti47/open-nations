@@ -29,31 +29,35 @@ const (
 	// server, the secret and the ready flag; the original's own
 	// session strings (DV.tdb 91-124, 194-201) are used wherever one
 	// fits.
-	NetServer            Key = "multiplayer.server"
-	NetSecret            Key = "multiplayer.secret"
-	NetReady             Key = "multiplayer.ready"
-	NetNotReady          Key = "multiplayer.not-ready"
-	NetHost              Key = "multiplayer.host"
-	NetConnecting        Key = "multiplayer.connecting"
-	NetNeedName          Key = "multiplayer.need-name"
-	NetNeedServer        Key = "multiplayer.need-server"
-	NetInsecure          Key = "multiplayer.insecure"
-	NetRefused           Key = "multiplayer.refused"
-	NetMismatch          Key = "multiplayer.mismatch"
-	NetFull              Key = "multiplayer.full"
-	NetStarted           Key = "multiplayer.started"
-	NetLost              Key = "multiplayer.lost"
-	NetDesync            Key = "multiplayer.desync"
-	NetDropped           Key = "multiplayer.dropped"
-	NetNotSaved          Key = "multiplayer.not-saved"
-	NetUnavailable       Key = "multiplayer.in-network-game"
-	NetWaiting           Key = "multiplayer.waiting"
-	NetTakenOver         Key = "multiplayer.taken-over"
-	NetReconnecting      Key = "multiplayer.reconnecting"
-	NetRejoin            Key = "multiplayer.rejoin"
-	NetRejoinRefused     Key = "multiplayer.rejoin-refused"
-	NetShowSecret        Key = "multiplayer.show-secret"
-	NetHideSecret        Key = "multiplayer.hide-secret"
+	NetServer        Key = "multiplayer.server"
+	NetSecret        Key = "multiplayer.secret"
+	NetReady         Key = "multiplayer.ready"
+	NetNotReady      Key = "multiplayer.not-ready"
+	NetHost          Key = "multiplayer.host"
+	NetConnecting    Key = "multiplayer.connecting"
+	NetNeedName      Key = "multiplayer.need-name"
+	NetNeedServer    Key = "multiplayer.need-server"
+	NetInsecure      Key = "multiplayer.insecure"
+	NetRefused       Key = "multiplayer.refused"
+	NetMismatch      Key = "multiplayer.mismatch"
+	NetFull          Key = "multiplayer.full"
+	NetStarted       Key = "multiplayer.started"
+	NetLost          Key = "multiplayer.lost"
+	NetDesync        Key = "multiplayer.desync"
+	NetDropped       Key = "multiplayer.dropped"
+	NetNotSaved      Key = "multiplayer.not-saved"
+	NetUnavailable   Key = "multiplayer.in-network-game"
+	NetWaiting       Key = "multiplayer.waiting"
+	NetTakenOver     Key = "multiplayer.taken-over"
+	NetReconnecting  Key = "multiplayer.reconnecting"
+	NetRejoin        Key = "multiplayer.rejoin"
+	NetRejoinRefused Key = "multiplayer.rejoin-refused"
+	NetShowSecret    Key = "multiplayer.show-secret"
+	NetHideSecret    Key = "multiplayer.hide-secret"
+	// NetPaste pastes the clipboard into the edit box.
+	NetPaste Key = "multiplayer.paste"
+	// NetPasteFailed: the clipboard could not be read.
+	NetPasteFailed       Key = "multiplayer.paste-failed"
 	PrintUnavailable     Key = "print.unavailable"
 	LanguageSwitchFailed Key = "language.switch-failed"
 	LanguageNotSaved     Key = "language.not-saved"
@@ -66,7 +70,9 @@ const (
 	EnhanceAuto       Key = "enhance.auto"
 	EnhanceFullscreen Key = "enhance.fullscreen"
 	EnhanceDragPan    Key = "enhance.drag_pan"
-	EnhanceWindow     Key = "enhance.window"
+	// EnhanceMasterVolume labels the Sound > Enhancements slider.
+	EnhanceMasterVolume Key = "enhance.master_volume"
+	EnhanceWindow       Key = "enhance.window"
 	// Scaler names are proper names, the same in every language.
 	EnhanceXBR     Key = "enhance.scaler.xbr"
 	EnhanceScale2x Key = "enhance.scaler.scale2x"
@@ -155,6 +161,8 @@ var catalog = map[string]map[Key]string{
 		NetRejoinRefused:       "The game cannot be rejoined any more",
 		NetShowSecret:          "Show",
 		NetHideSecret:          "Hide",
+		NetPaste:               "Paste",
+		NetPasteFailed:         "The clipboard could not be read",
 		PrintUnavailable:       "Printing is not available",
 		LanguageSwitchFailed:   "The language could not be switched",
 		LanguageNotSaved:       "The language choice could not be saved",
@@ -165,6 +173,7 @@ var catalog = map[string]map[Key]string{
 		EnhanceAuto:            "Auto",
 		EnhanceFullscreen:      "Fullscreen",
 		EnhanceDragPan:         "Middle-drag panning",
+		EnhanceMasterVolume:    "Master volume:",
 		EnhanceWindow:          "Window",
 		EnhanceXBR:             "xBR",
 		EnhanceScale2x:         "Scale2x",
@@ -240,6 +249,8 @@ var catalog = map[string]map[Key]string{
 		NetRejoinRefused:       "Das Spiel kann nicht mehr betreten werden",
 		NetShowSecret:          "Anzeigen",
 		NetHideSecret:          "Verbergen",
+		NetPaste:               "Einf\xfcgen",
+		NetPasteFailed:         "Die Zwischenablage konnte nicht gelesen werden",
 		PrintUnavailable:       "Drucken ist nicht verf\xfcgbar",
 		LanguageSwitchFailed:   "Die Sprache konnte nicht gewechselt werden",
 		LanguageNotSaved:       "Die Sprachwahl konnte nicht gespeichert werden",
@@ -250,6 +261,7 @@ var catalog = map[string]map[Key]string{
 		EnhanceAuto:            "Auto",
 		EnhanceFullscreen:      "Vollbild",
 		EnhanceDragPan:         "Ziehen mit Mausrad",
+		EnhanceMasterVolume:    "Gesamtlautst\xe4rke:",
 		EnhanceWindow:          "Fenster",
 		EnhanceXBR:             "xBR",
 		EnhanceScale2x:         "Scale2x",

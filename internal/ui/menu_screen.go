@@ -67,6 +67,9 @@ const (
 	// screen: the input enhancements, kept apart from the original's
 	// Control buttons like the graphics ones.
 	MenuControlEnhancements
+	// MenuSoundEnhancements is the port's Sound > Enhancements
+	// screen: the master volume.
+	MenuSoundEnhancements
 	// MenuContentPacks is the port's Settings > Content packs
 	// screen.
 	MenuContentPacks
@@ -134,10 +137,12 @@ const (
 	BtnNetReady
 	BtnNetStart
 	BtnNetShowSecret // the secret edit box's Show / Hide toggle
+	BtnNetPaste      // the server and secret edit boxes' Paste button
 	// Enhancements (port addition): Graphics > Enhancements,
 	// Control > Enhancements and their toggles.
 	BtnEnhancements
 	BtnControlEnhancements
+	BtnSoundEnhancements
 	BtnEnhanceWide
 	BtnEnhanceScale
 	BtnEnhanceUpscale
@@ -580,7 +585,7 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 			{ID: BtnOK, Rect: image.Rect(460, 470, 580, 490), Label: tdb(181, "OK"), FontSize: 14, Align: AlignCenter},
 		}
 	case MenuSettings, MenuSoundSettings, MenuGraphicsSettings, MenuControlSettings, MenuEnhancements,
-		MenuControlEnhancements, MenuContentPacks:
+		MenuControlEnhancements, MenuSoundEnhancements, MenuContentPacks:
 		buildSettingsMenu(&out, st, tdb, r.TextLang())
 
 	case MenuNetConnect, MenuNetSessions, MenuNetCreate, MenuNetLobby:

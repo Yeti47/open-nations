@@ -175,12 +175,27 @@ func (g *game) rebuildPanel(panel ui.PanelID) panelOutcome {
 	return panelBuilt
 }
 
+// panelFinance is the city statistics panel's finance block. The
+// original's panel builder stores the recomputed figures in the city's
+// cached +0x494/+0x498/+0x49C, which the research step and the motivation
+// task read.
+// [deviation] In a network game the panel only reads them: a panel is one
+// peer's view, so a store from it would change one peer's World and halt
+// the game out of sync. The caches are then refreshed by the income task
+// alone, on every peer at the same tick.
+func (g *game) panelFinance(p *assets.PlayerState, c *assets.CityState) sim.Finance {
+	if g.net != nil {
+		return sim.PeekFinance(g.save, p, c)
+	}
+	return sim.UpdateFinance(g.save, p, c)
+}
+
 // buildCityPanel builds one panel's event from city c owned by p: the
 // original (recomputing), the original, the inline 0x37 and 0x22 events.
 func (g *game) buildCityPanel(panel ui.PanelID, c *assets.CityState, p *assets.PlayerState) {
 	switch panel {
 	case ui.PanelCityStats:
-		ev := ui.NewCityStats(c, sim.UpdateFinance(g.save, p, c))
+		ev := ui.NewCityStats(c, g.panelFinance(p, c))
 		g.cityStats = &ev
 	case ui.PanelResources:
 		ev := ui.NewDepot(c)

@@ -118,6 +118,7 @@ func (c *sessionConfig) loadTables() {
 // [enhancement] content_packs
 func (c *sessionConfig) setAudio(a *gameAudio) {
 	c.audio = a
+	a.setMaster(c.enh.MasterLevel()) // [enhancement] master_volume
 	if c.tables != nil {
 		a.setPackSounds(c.tables.Sounds)
 	}

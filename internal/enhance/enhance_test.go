@@ -19,9 +19,32 @@ func TestEnhancementsDefaultOff(t *testing.T) {
 	}
 	// Both tier-1 enhancements are presentation only: the hello digest
 	// must not change when they are on.
-	on := Set{WideView: true, Upscale: true, Scale: 200, Fullscreen: true, DragPan: true}
+	on := Set{WideView: true, Upscale: true, Scale: 200, Fullscreen: true, DragPan: true, VolumeCut: 50}
 	if d := on.SimDigest(); d != "" {
 		t.Errorf("tier-1 set: SimDigest = %q, want empty", d)
+	}
+}
+
+// TestMasterVolume: the zero Set keeps the original's levels, and the
+// volume round-trips through the stored cut.
+func TestMasterVolume(t *testing.T) {
+	var s Set
+	if s.MasterVolume() != 100 || s.MasterLevel() != 1 {
+		t.Fatalf("zero Set: master %d level %v", s.MasterVolume(), s.MasterLevel())
+	}
+	for _, v := range []int{0, 1, 55, 100} {
+		if got := s.WithMasterVolume(v).MasterVolume(); got != v {
+			t.Errorf("WithMasterVolume(%d) = %d", v, got)
+		}
+	}
+	if got := s.WithMasterVolume(-5).MasterVolume(); got != 0 {
+		t.Errorf("below 0: %d", got)
+	}
+	if got := (Set{VolumeCut: 250}).Valid().VolumeCut; got != 100 {
+		t.Errorf("Valid kept cut %d", got)
+	}
+	if !s.WithMasterVolume(50).Enabled(MasterVolume) || s.WithMasterVolume(100).Enabled(MasterVolume) {
+		t.Error("Enabled(master_volume)")
 	}
 }
 
@@ -50,6 +73,10 @@ func TestParseEnhance(t *testing.T) {
 		{flag: "scale=500", bad: true},
 		{flag: "scale=x", bad: true},
 		{flag: "hd", bad: true},
+		{flag: "volume=60", want: Set{VolumeCut: 40}},
+		{flag: "volume=100%", base: Set{VolumeCut: 30}, want: Set{}},
+		{flag: "volume=0", want: Set{VolumeCut: 100}},
+		{flag: "volume=101", bad: true},
 	} {
 		got, err := Parse(tc.flag, tc.base)
 		if (err != nil) != tc.bad {

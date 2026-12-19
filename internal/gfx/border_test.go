@@ -6,8 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"github.com/Yeti47/open-nations/internal/assets"
 	"github.com/Yeti47/open-nations/internal/engine"
+	"github.com/Yeti47/open-nations/internal/enhance"
 	"github.com/Yeti47/open-nations/internal/testdata"
 )
 
@@ -105,5 +108,31 @@ func TestBorderMarksRealSave(t *testing.T) {
 		if !ok || !strings.Contains(sp.Name, tag) || sp.W != 19 || sp.H != 18 {
 			t.Fatalf("colour %d: %v %q %dx%d, want %s 19x18", i, ok, sp.Name, sp.W, sp.H, tag)
 		}
+	}
+}
+
+// TestBorderMarksSurviveTextureScale: the upscale enhancement drops the
+// sprite cache, so the marks must be rebuilt from their sprites, not kept
+// as images (kept images were released and drew nothing).
+func TestBorderMarksSurviveTextureScale(t *testing.T) {
+	const w, h = 4, 3
+	pix := make([]byte, w*h*4)
+	for i := 3; i < len(pix); i += 4 {
+		pix[i] = 255
+	}
+	r := &Renderer{props: map[string]*ebiten.Image{}, texScale: 1}
+	r.SetBorderMarks([3]engine.SpriteAt{{W: w, H: h, Pix: pix, Name: "mark"}})
+	before, ok := r.markImages()
+	if !ok || before[0] == nil || before[0].Bounds().Dx() != w {
+		t.Fatalf("mark image before the scale change: %v", before[0])
+	}
+	r.texScale, r.scalerID, r.scaler = 2, "epx", enhance.ScaleEPX
+	r.dropProps()
+	after, ok := r.markImages()
+	if !ok || after[0] == nil || after[0] == before[0] {
+		t.Fatal("mark image not rebuilt after the cache was dropped")
+	}
+	if got := after[0].Bounds().Dx(); got != 2*w {
+		t.Fatalf("upscaled mark is %d px wide, want %d", got, 2*w)
 	}
 }

@@ -91,7 +91,7 @@ func openVideo(path string, audio *gameAudio, sound bool, percent uint32) (*vide
 		if err != nil {
 			log.Printf("game: video audio unavailable: %v", err)
 		} else {
-			p.ctx, p.pcm, p.volume = audio, pcm, volume(percent)
+			p.ctx, p.pcm, p.volume = audio, pcm, audio.level(percent)
 		}
 	}
 	return p, nil

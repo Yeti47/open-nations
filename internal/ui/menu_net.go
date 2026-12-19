@@ -191,13 +191,22 @@ func buildNetMenu(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32, 
 			{ID: BtnOK, Rect: image.Rect(240, 420, 360, 443), Label: tdb(181, "OK"), FontSize: 14, Align: AlignCenter},
 			{ID: BtnBack, Rect: image.Rect(420, 420, 540, 443), Label: tdb(75, "Back"), FontSize: 14, Align: AlignCenter},
 		}
+		// The server and secret are long and usually pasted: a Paste
+		// button beside the secret's Show / Hide (Ctrl+V works in every
+		// edit box).
+		paste := image.Rect(256, 380, 556, 402)
 		if n.EditField == BtnNetSecret {
 			label := i18n.Text(lang, i18n.NetShowSecret)
 			if n.ShowSecret {
 				label = i18n.Text(lang, i18n.NetHideSecret)
 			}
-			out.Buttons = append(out.Buttons, MenuButton{ID: BtnNetShowSecret, Rect: image.Rect(256, 380, 556, 402),
+			out.Buttons = append(out.Buttons, MenuButton{ID: BtnNetShowSecret, Rect: image.Rect(256, 380, 402, 402),
 				Label: label, FontSize: 14, Align: AlignCenter})
+			paste.Min.X = 410
+		}
+		if n.EditField == BtnNetServer || n.EditField == BtnNetSecret {
+			out.Buttons = append(out.Buttons, MenuButton{ID: BtnNetPaste, Rect: paste,
+				Label: i18n.Text(lang, i18n.NetPaste), FontSize: 14, Align: AlignCenter})
 		}
 		return
 	}

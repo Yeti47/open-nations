@@ -32,7 +32,7 @@ type Renderer struct {
 
 	props map[string]*ebiten.Image
 	// marks are the territory border marks by colour (border.go).
-	marks    [3]*ebiten.Image
+	marks    [3]engine.SpriteAt
 	selected map[uint16]bool
 	// drawn holds the entities the last Draw placed in the view (the
 	// objects places, which's ambience).
@@ -88,15 +88,22 @@ func (r *Renderer) SetTextureScale(k int, id string, scaler func(pix []byte, w, 
 		return
 	}
 	r.texScale, r.scalerID, r.scaler = k, id, scaler // [enhancement] upscale
-	for key, img := range r.props {
-		img.Deallocate()
-		delete(r.props, key)
-	}
+	r.dropProps()
 	old := r.atlas
 	r.atlas = old.rescaled(k, scaler)
 	old.img.Deallocate()
 	if r.prewarmed != nil {
 		r.atlas.prewarm(r.prewarmed)
+	}
+}
+
+// dropProps releases every cached sprite image; anything drawn later is
+// rebuilt at the current texture scale. Never keep a propImage result
+// across a call.
+func (r *Renderer) dropProps() {
+	for key, img := range r.props {
+		img.Deallocate()
+		delete(r.props, key)
 	}
 }
 

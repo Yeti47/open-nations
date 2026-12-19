@@ -15,6 +15,10 @@ var SoundTracks = [...]image.Rectangle{
 	image.Rect(352, 414, 566, 454),
 }
 
+// MasterTrack is the Sound > Enhancements slider's track: the first
+// sound slider's place.
+var MasterTrack = SoundTracks[0]
+
 func SoundVolumeAt(track, x int) uint32 {
 	r := SoundTracks[track]
 	travel := r.Dx() - 1
@@ -101,6 +105,15 @@ func buildSettingsMenu(out *MenuLayout, st *MenuState, label func(uint32, string
 	case MenuControlEnhancements:
 		heading(i18n.Text(lang, i18n.Enhancements))
 		button(BtnEnhanceDragPan, i18n.Text(lang, i18n.EnhanceDragPan)+": "+onOff(st.Enhance.DragPan), 230, 320, 565)
+	case MenuSoundEnhancements:
+		// [enhancement] master_volume
+		heading(i18n.Text(lang, i18n.Enhancements))
+		v := st.Enhance.MasterVolume()
+		y := MasterTrack.Min.Y - 2
+		out.Labels = append(out.Labels, MenuLabel{Text: fmt.Sprintf("%s %d", i18n.Text(lang, i18n.EnhanceMasterVolume), v),
+			Rect: image.Rect(230, y-34, 565, y-6), FontSize: 14, Align: AlignCenter, Color: menuColorNormal})
+		out.Sprites = append(out.Sprites, MenuSprite{Name: "SOUNDSLIDER", X: 340, Y: y},
+			MenuSprite{Name: "SCHIEBERING-SOUND1", X: MasterTrack.Min.X - 18 + (MasterTrack.Dx()-1)*v/100, Y: y + 3})
 	case MenuContentPacks:
 		buildPacksMenu(out, st, label, lang)
 	case MenuSoundSettings:
@@ -116,6 +129,8 @@ func buildSettingsMenu(out *MenuLayout, st *MenuState, label func(uint32, string
 			out.Sprites = append(out.Sprites, MenuSprite{Name: "SOUNDSLIDER", X: 340, Y: y},
 				MenuSprite{Name: "SCHIEBERING-SOUND1", X: SoundTracks[i].Min.X - 18 + (SoundTracks[i].Dx()-1)*int(min(item.percent, 100))/100, Y: y + 3})
 		}
+		// Port addition below the original's sliders.
+		button(BtnSoundEnhancements, i18n.Text(lang, i18n.Enhancements), 230, 460, 565)
 	}
 	button(BtnBack, label(75, "Back"), 340, 500, 460)
 }

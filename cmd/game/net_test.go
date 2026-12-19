@@ -59,7 +59,7 @@ func netTestApp(t *testing.T, server, typed string) *app {
 		t.Fatal(err)
 	}
 	name := netproto.UTF8ToLatin1(typed)
-	if !a.menu.NetEditing() || !a.netTyping(a.menu, []rune(typed), false, true) {
+	if !a.menu.NetEditing() || !a.netTyping(a.menu, []rune(typed), false, true, false) {
 		t.Fatal("name edit")
 	}
 	if a.menu.NetEditing() || a.cfg.port.Name != name || a.menu.Net.Name != name {
@@ -169,7 +169,7 @@ func TestNetworkGameTwoClients(t *testing.T) {
 	startTwoClients(t, alice, bob)
 
 	// Lobby chat (line, to everyone).
-	bob.netTyping(bob.menu, []rune("hallo"), false, true)
+	bob.netTyping(bob.menu, []rune("hallo"), false, true, false)
 	pump(t, "lobby chat", func() bool { return slices.Contains(alice.menu.Net.Log, "B\xf6b: hallo") }, alice, bob)
 
 	// Start (0x51): both build the World and report loaded.
@@ -473,7 +473,7 @@ func TestSecretShowToggle(t *testing.T) {
 	}
 	a.triggerMenuButton(ui.BtnNetSecret)
 	a.menu.Net.EditText = ""
-	a.netTyping(a.menu, []rune("abc"), false, false)
+	a.netTyping(a.menu, []rune("abc"), false, false, false)
 	if got := field(); got != "***" {
 		t.Fatalf("masked field %q", got)
 	}
@@ -584,7 +584,7 @@ func TestNetMenuActions(t *testing.T) {
 	alice.triggerMenuButton(ui.BtnNetNew)
 	alice.triggerMenuButton(ui.BtnNetSessionName)
 	alice.menu.Net.EditText = ""
-	alice.netTyping(alice.menu, []rune("Duel"), false, true)
+	alice.netTyping(alice.menu, []rune("Duel"), false, true, false)
 	if alice.menu.NetEditing() || alice.menu.Net.SessionName != "Duel" {
 		t.Fatalf("game name %q", alice.menu.Net.SessionName)
 	}

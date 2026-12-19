@@ -5,12 +5,14 @@ additions that change only presentation or controls; none of them changes
 the game rules, saves or network games.
 
 Turn them on in the game (*Settings > Graphics > Enhancements* for display,
-*Settings > Control > Enhancements* for the mouse) or for one run with
+*Settings > Control > Enhancements* for the mouse, *Settings > Sound >
+Enhancements* for the master volume) or for one run with
 `-enhance`, a comma list:
 
 ```sh
 go run ./cmd/game -enhance wide,upscale,fullscreen
 go run ./cmd/game -enhance wide,scale=150
+go run ./cmd/game -enhance volume=60       # master volume 60 %
 go run ./cmd/game -enhance off              # none, whatever is stored
 ```
 
@@ -46,3 +48,10 @@ together with the wide view.
 Holding the middle mouse button grabs the map and pans it with the mouse.
 Edge scrolling is off while it is enabled. Turn it on under *Settings >
 Control > Enhancements*.
+
+## Master volume (`volume=`)
+
+One slider that lowers every sound at once (effects, voices, music and the
+videos), on top of the original's own sliders. It is under *Settings >
+Sound > Enhancements*; `volume=N` sets it to N percent (0–100) for one
+run.

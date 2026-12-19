@@ -81,6 +81,7 @@ func (a *app) storeEnhancements(e enhance.Set) error {
 		}
 	}
 	setFullscreen(e.Fullscreen)
+	a.cfg.audio.setMaster(e.MasterLevel()) // [enhancement] master_volume
 	err := savePortSettings(a.cfg.portPath, a.cfg.port)
 	if err != nil {
 		log.Printf("game: enhancements not saved: %v", err)
@@ -134,7 +135,22 @@ func (a *app) setResolution() {
 	a.applySettings()
 }
 
+// masterDrag is app.soundDrag while the master volume slider is dragged
+// (1..3 are the original's three sliders).
+const masterDrag = len(ui.SoundTracks) + 1
+
+// changeVolume follows a dragged slider: track 0..2 are the original's
+// effects, music and voice, masterDrag-1 the master volume.
 func (a *app) changeVolume(track, x int) {
+	if track == masterDrag-1 {
+		// [enhancement] master_volume
+		e := a.menu.Enhance.WithMasterVolume(int(ui.SoundVolumeAt(0, x)))
+		if e != a.menu.Enhance {
+			a.menu.Enhance = e
+			a.cfg.audio.setMaster(e.MasterLevel())
+		}
+		return
+	}
 	s := &a.menu.Settings
 	field := [...]*uint32{&s.Effects, &s.Music, &s.Voice}[track]
 	value := ui.SoundVolumeAt(track, x)
@@ -142,6 +158,20 @@ func (a *app) changeVolume(track, x int) {
 		*field = value
 		a.cfg.audio.apply(*s)
 	}
+}
+
+// endSoundDrag stores the value of a slider being dragged: an.cfg for the
+// original's, port.json for the master volume.
+func (a *app) endSoundDrag() {
+	switch a.soundDrag {
+	case 0:
+		return
+	case masterDrag:
+		a.applyEnhancements()
+	default:
+		a.applySettings()
+	}
+	a.soundDrag = 0
 }
 
 // endGame returns to the main menu after the original exit autosave path:

@@ -13,7 +13,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
 	"github.com/Yeti47/open-nations/internal/assets"
+	"github.com/Yeti47/open-nations/internal/clipboard"
 	"github.com/Yeti47/open-nations/internal/engine"
 	"github.com/Yeti47/open-nations/internal/i18n"
 	"github.com/Yeti47/open-nations/internal/netclient"
@@ -504,6 +508,8 @@ func (a *app) netButton(st *ui.MenuState, btn ui.MenuButtonID) bool {
 			st.Net.EditField, st.Net.EditText, st.Net.ShowSecret = ui.BtnNone, "", false
 		case ui.BtnNetShowSecret:
 			st.Net.ShowSecret = !st.Net.ShowSecret
+		case ui.BtnNetPaste:
+			a.netPaste(st)
 		}
 		return true
 	}
@@ -596,9 +602,12 @@ func (a *app) netSessionRow(st *ui.MenuState, row int) {
 // netTyping takes the typed text of the multiplayer screens: the INPUT1
 // box, or the lobby's chat line (Enter sends it to every player). It
 // reports whether the keyboard belongs to a text field.
-func (a *app) netTyping(st *ui.MenuState, runes []rune, backspace, enter bool) bool {
+func (a *app) netTyping(st *ui.MenuState, runes []rune, backspace, enter, paste bool) bool {
 	switch {
 	case st.NetEditing():
+		if paste {
+			a.netPaste(st)
+		}
 		st.Net.EditText = appendTyped(st.Net.EditText, runes, netEditLimit(st.Net.EditField))
 		if backspace && st.Net.EditText != "" {
 			st.Net.EditText = st.Net.EditText[:len(st.Net.EditText)-1]
@@ -617,6 +626,32 @@ func (a *app) netTyping(st *ui.MenuState, runes []rune, backspace, enter bool) b
 			st.Net.Chat = ""
 		}
 		return true
+	}
+	return false
+}
+
+// readClipboard reads the system clipboard (a variable for the tests).
+var readClipboard = clipboard.Read
+
+// netPaste appends the clipboard's first line to the edit box, as typed
+// text: characters outside Windows-1252's single bytes are dropped and the
+// field's limit holds.
+func (a *app) netPaste(st *ui.MenuState) {
+	text, err := readClipboard()
+	if err != nil {
+		a.menuNotice(st, i18n.NetPasteFailed, err)
+		return
+	}
+	st.Net.EditText = appendTyped(st.Net.EditText, []rune(clipboard.FirstLine(text)), netEditLimit(st.Net.EditField))
+}
+
+// pastePressed: Ctrl+V, Shift+Insert, or Cmd+V on macOS.
+func pastePressed() bool {
+	switch {
+	case inpututil.IsKeyJustPressed(ebiten.KeyV):
+		return ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	case inpututil.IsKeyJustPressed(ebiten.KeyInsert):
+		return ebiten.IsKeyPressed(ebiten.KeyShift)
 	}
 	return false
 }

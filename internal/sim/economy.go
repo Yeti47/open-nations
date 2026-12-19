@@ -107,6 +107,18 @@ const panelRefreshPeriod = 10
 // gate from the save and stores the cached +0x494/+0x498/+0x49C, as both the
 // panel builder the original and the income tick do.
 func UpdateFinance(save *assets.Savegame, owner *assets.PlayerState, c *assets.CityState) Finance {
+	f := PeekFinance(save, owner, c)
+	if c != nil {
+		c.Income, c.MotivationMoney, c.ResearchMoney = f.Income, f.MotivationMoney, f.ResearchMoney
+	}
+	return f
+}
+
+// PeekFinance is UpdateFinance without the store: the same figures, the
+// city's cached +0x494/+0x498/+0x49C left as they are. Presentation code
+// that must not touch the simulation (a peer's panel in a network game)
+// reads the finance this way.
+func PeekFinance(save *assets.Savegame, owner *assets.PlayerState, c *assets.CityState) Finance {
 	if c == nil {
 		return Finance{}
 	}
@@ -114,9 +126,7 @@ func UpdateFinance(save *assets.Savegame, owner *assets.PlayerState, c *assets.C
 	if owner != nil {
 		gold = owner.Gold
 	}
-	f := cityFinance(save.RoleTable, c, gold, save.SlotFinished(c, SlotBank))
-	c.Income, c.MotivationMoney, c.ResearchMoney = f.Income, f.MotivationMoney, f.ResearchMoney
-	return f
+	return cityFinance(save.RoleTable, c, gold, save.SlotFinished(c, SlotBank))
 }
 
 // AddGold: gold = max(0, gold + amount). Sim code goes through

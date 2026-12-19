@@ -458,6 +458,8 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 		st.Screen = ui.MenuEnhancements
 	case ui.BtnControlEnhancements:
 		st.Screen = ui.MenuControlEnhancements
+	case ui.BtnSoundEnhancements:
+		st.Screen = ui.MenuSoundEnhancements
 	case ui.BtnEnhanceWide:
 		st.Enhance.WideView = !st.Enhance.WideView
 		a.applyEnhancements()
@@ -644,6 +646,8 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 			st.Screen = ui.MenuGraphicsSettings
 		case ui.MenuControlEnhancements:
 			st.Screen = ui.MenuControlSettings
+		case ui.MenuSoundEnhancements:
+			st.Screen = ui.MenuSoundSettings
 		case ui.MenuContentPacks:
 			a.reopenSettings(st.ReturnScreen, false)
 		case ui.MenuDeleteSave:
@@ -745,7 +749,7 @@ func (a *app) updateMenuInput() error {
 	if isNetScreen(st.Screen) {
 		a.runesBuf = ebiten.AppendInputChars(a.runesBuf[:0])
 		typing = a.netTyping(st, a.runesBuf, inpututil.IsKeyJustPressed(ebiten.KeyBackspace),
-			inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyKPEnter))
+			inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyKPEnter), pastePressed())
 		if a.menu != st {
 			return nil
 		}
@@ -754,10 +758,7 @@ func (a *app) updateMenuInput() error {
 		return ebiten.Termination
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		if a.soundDrag != 0 {
-			a.soundDrag = 0
-			a.applySettings()
-		}
+		a.endSoundDrag()
 		if st.Screen == ui.MenuPause {
 			a.resumeGame()
 		} else if st.Screen != ui.MenuMain {
@@ -774,12 +775,18 @@ func (a *app) updateMenuInput() error {
 	lx, ly, inClient := tr.LogicalPoint(cx, cy)
 	mx, my, inMenu := ui.MenuPoint(lx, ly)
 	inMenu = inMenu && inClient
-	if st.Screen == ui.MenuSoundSettings {
+	if st.Screen == ui.MenuSoundSettings || st.Screen == ui.MenuSoundEnhancements {
 		if inMenu && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-			for i, track := range ui.SoundTracks {
-				if image.Pt(mx, my).In(track) {
-					a.soundDrag = i + 1
-					break
+			if st.Screen == ui.MenuSoundEnhancements {
+				if image.Pt(mx, my).In(ui.MasterTrack) {
+					a.soundDrag = masterDrag // [enhancement] master_volume
+				}
+			} else {
+				for i, track := range ui.SoundTracks {
+					if image.Pt(mx, my).In(track) {
+						a.soundDrag = i + 1
+						break
+					}
 				}
 			}
 		}
@@ -789,8 +796,7 @@ func (a *app) updateMenuInput() error {
 				a.changeVolume(a.soundDrag-1, x)
 			}
 			if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-				a.soundDrag = 0
-				a.applySettings()
+				a.endSoundDrag()
 			}
 			return nil
 		}

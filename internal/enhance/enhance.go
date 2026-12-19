@@ -48,7 +48,25 @@ type Set struct {
 	// DragPan pans the map by dragging with the middle mouse button
 	// instead of scrolling at the map's edges.
 	DragPan bool `json:"drag_pan,omitempty"`
+	// VolumeCut lowers every sound (effects, music, voice, videos) by this
+	// many percent on top of the original's own sliders: 0 keeps the
+	// original's levels, 100 is silent. Stored as the cut, not the volume,
+	// so the zero Set changes nothing. Use MasterVolume/WithMasterVolume.
+	VolumeCut int `json:"volume_cut,omitempty"`
 }
+
+// MasterVolume is the master volume in percent (100 = the original's
+// levels).
+func (s Set) MasterVolume() int { return 100 - min(max(s.VolumeCut, 0), 100) }
+
+// WithMasterVolume sets the master volume in percent, clamped to 0..100.
+func (s Set) WithMasterVolume(percent int) Set {
+	s.VolumeCut = 100 - min(max(percent, 0), 100)
+	return s
+}
+
+// MasterLevel is the master volume as a gain factor, 0..1.
+func (s Set) MasterLevel() float64 { return float64(s.MasterVolume()) / 100 }
 
 // Info describes one enhancement in the registry.
 type Info struct {
@@ -123,6 +141,8 @@ const (
 	Upscale    = "upscale"
 	Fullscreen = "fullscreen"
 	DragPan    = "drag_pan"
+	// MasterVolume scales every sound; its Set field is VolumeCut.
+	MasterVolume = "master_volume"
 	// ContentPacks are modder data that override the original tables.
 	// They are not a Set flag: the enabled list is port.json "packs",
 	// and their digest joins hello separately.
@@ -138,6 +158,7 @@ var All = []Info{
 	{ID: Upscale, Label: i18n.EnhanceUpscale},
 	{ID: Fullscreen, Label: i18n.EnhanceFullscreen},
 	{ID: DragPan, Label: i18n.EnhanceDragPan},
+	{ID: MasterVolume, Label: i18n.EnhanceMasterVolume},
 	{ID: ContentPacks, Label: i18n.ContentPacks, SimAffecting: true},
 	{ID: SimScripts, Label: i18n.SimScripts, SimAffecting: true},
 }
@@ -153,6 +174,8 @@ func (s Set) Enabled(id string) bool {
 		return s.Fullscreen
 	case DragPan:
 		return s.DragPan
+	case MasterVolume:
+		return s.VolumeCut != 0
 	}
 	return false
 }
@@ -165,6 +188,7 @@ func (s Set) Valid() Set {
 	if s.Scaler != "" && ScalerFor(s.Scaler).ID != s.Scaler {
 		s.Scaler = ""
 	}
+	s.VolumeCut = min(max(s.VolumeCut, 0), 100)
 	return s
 }
 
@@ -208,7 +232,8 @@ func (s Set) SimDigest() string {
 
 // Parse applies the -enhance flag to base: a comma list of "wide",
 // "upscale" or "upscale=<scaler id>", "fullscreen", "scale=auto" (or
-// "scale=fit") or "scale=N" (percent) and "off"
+// "scale=fit") or "scale=N" (percent), "volume=N" (master volume in
+// percent) and "off"
 // (everything off), read left to right.
 func Parse(flag string, base Set) (Set, error) {
 	s := base
@@ -232,6 +257,12 @@ func Parse(flag string, base Set) (Set, error) {
 			s.Fullscreen = true
 		case f == "drag" || f == DragPan:
 			s.DragPan = true
+		case strings.HasPrefix(f, "volume="):
+			n, err := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(f, "volume="), "%"))
+			if err != nil || n < 0 || n > 100 {
+				return base, fmt.Errorf("enhance: volume must be 0..100 (percent), got %q", f)
+			}
+			s = s.WithMasterVolume(n)
 		case f == "scale=auto" || f == "scale=fit":
 			s.Scale = 0
 		case strings.HasPrefix(f, "scale="):
@@ -241,7 +272,7 @@ func Parse(flag string, base Set) (Set, error) {
 			}
 			s.Scale = n
 		default:
-			return base, fmt.Errorf("enhance: unknown enhancement %q (wide, upscale[=xbr|scale2x], fullscreen, drag, scale=auto|N, off)", f)
+			return base, fmt.Errorf("enhance: unknown enhancement %q (wide, upscale[=xbr|scale2x], fullscreen, drag, scale=auto|N, volume=N, off)", f)
 		}
 	}
 	return s, nil

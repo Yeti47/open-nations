@@ -74,10 +74,13 @@ type gameAudio struct {
 	nextTrack              int
 	musicMode              musicMode
 	nextAmbient            time.Time
+	// master scales every level: 1 is the original's levels.
+	// [enhancement] master_volume
+	master float64
 }
 
 func newGameAudio(dir string, settings assets.Settings) *gameAudio {
-	a := &gameAudio{settings: settings}
+	a := &gameAudio{settings: settings, master: 1}
 	a.useData(dir)
 	return a
 }
@@ -160,6 +163,21 @@ func (a *gameAudio) disable(err error) {
 
 func volume(percent uint32) float64 { return float64(min(percent, 100)) / 100 }
 
+// level is a slider's volume scaled by the master volume.
+func (a *gameAudio) level(percent uint32) float64 {
+	return volume(percent) * a.master // [enhancement] master_volume
+}
+
+// setMaster changes the master volume (0..1) and rescales what plays.
+// [enhancement] master_volume
+func (a *gameAudio) setMaster(level float64) {
+	if a == nil || a.master == level {
+		return
+	}
+	a.master = min(max(level, 0), 1)
+	a.apply(a.settings)
+}
+
 func (a *gameAudio) clip(key string, level float64) *soundPlayer {
 	if a == nil || a.failed || !a.settings.Sound || level <= 0 {
 		return nil
@@ -223,7 +241,7 @@ func (a *gameAudio) effectAt(id int, gain float64) {
 	if a == nil || id <= 0 || len(a.effects) >= 24 {
 		return
 	}
-	if p := a.clip(sfxKey(id), volume(a.settings.Effects)*gain); p != nil {
+	if p := a.clip(sfxKey(id), a.level(a.settings.Effects)*gain); p != nil {
 		p.gain = gain
 		a.effects = append(a.effects, p)
 	}
@@ -240,7 +258,7 @@ func briefingSoundKey(mapFile string) string {
 func (a *gameAudio) briefing(mapFile string) {
 	if a != nil {
 		a.stopVoice()
-		a.voice = a.clip(briefingSoundKey(mapFile), volume(a.settings.Voice))
+		a.voice = a.clip(briefingSoundKey(mapFile), a.level(a.settings.Voice))
 	}
 }
 
@@ -264,7 +282,7 @@ func (a *gameAudio) mentor(id int, queue bool) {
 		return
 	}
 	a.voice.close()
-	a.voice = a.clip(fmt.Sprintf("mentor/%03d.wav", id), volume(a.settings.Voice))
+	a.voice = a.clip(fmt.Sprintf("mentor/%03d.wav", id), a.level(a.settings.Voice))
 }
 
 func (a *gameAudio) stopVoice() {
@@ -290,16 +308,16 @@ func (a *gameAudio) apply(settings assets.Settings) {
 		a.stopEffects()
 	} else {
 		for _, p := range a.effects {
-			p.SetVolume(volume(settings.Effects) * p.gain)
+			p.SetVolume(a.level(settings.Effects) * p.gain)
 		}
 	}
 	if !settings.Sound || settings.Voice == 0 {
 		a.stopVoice()
 	} else if a.voice != nil {
-		a.voice.SetVolume(volume(settings.Voice))
+		a.voice.SetVolume(a.level(settings.Voice))
 	}
 	if a.music != nil {
-		a.music.SetVolume(audibleVolume(settings.Sound, settings.Music))
+		a.music.SetVolume(audibleVolume(settings.Sound, settings.Music) * a.master)
 	}
 }
 
@@ -399,7 +417,7 @@ func (a *gameAudio) openTrack(track int) *soundPlayer {
 		return nil
 	}
 	p := ctx.NewPlayer(s)
-	p.SetVolume(volume(a.settings.Music))
+	p.SetVolume(a.level(a.settings.Music))
 	p.Play()
 	return &soundPlayer{Player: p, file: f}
 }

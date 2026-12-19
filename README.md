@@ -28,8 +28,8 @@ belong to their owners. See [LEGAL.md](LEGAL.md).
 - **Multiplayer** for 2–3 players (with AI players) through a small relay
   server, `cmd/lobby`.
 - **Optional enhancements**, off by default: a wide view for widescreen
-  monitors, smooth upscaled textures, native fullscreen and middle-drag
-  panning.
+  monitors, smooth upscaled textures, native fullscreen, middle-drag
+  panning and a master volume.
 - **Modding**: content packs in YAML (rebalance units, add new units,
   buildings, weapons and research, with your own PNG art and WAV sounds) and
   deterministic Starlark scripts. See [docs/modding](docs/modding).
@@ -95,7 +95,8 @@ The original single-player cheat codes work when typed during a game.
 ### Enhancements
 
 All are off unless you enable them, in the game under *Graphics >
-Enhancements* and *Control > Enhancements*, or with `-enhance` for one run.
+Enhancements*, *Control > Enhancements* and *Sound > Enhancements*, or with
+`-enhance` for one run.
 See [docs/modding/enhancements.md](docs/modding/enhancements.md).
 
 | Enhancement | What it does |
@@ -104,6 +105,7 @@ See [docs/modding/enhancements.md](docs/modding/enhancements.md).
 | `upscale[=xbr\|scale2x]` | smooths the map art when it is scaled up |
 | `fullscreen` | native-resolution fullscreen (F11 toggles it) |
 | `drag_pan` | pans the map while the middle mouse button is held |
+| `volume=N` | master volume in percent, over every sound |
 
 ### Multiplayer
 
@@ -117,7 +119,8 @@ OPEN_NATIONS_SECRET=choose-a-secret go run ./cmd/lobby -listen :7480
 ```
 
 Players enter the server address, the secret and a name under
-*Multi-player* in the main menu. Put the server behind TLS (or pass
+*Multi-player* in the main menu (Ctrl+V or the Paste button pastes the
+address and the secret). Put the server behind TLS (or pass
 `-tls-cert`/`-tls-key`) when it is reachable from the internet; the client only
 sends the secret over `wss://`, or to a server on the same machine. See
 [docs/modding/lobby.md](docs/modding/lobby.md).

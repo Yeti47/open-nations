@@ -82,34 +82,44 @@ func BorderMarks(s *assets.Savegame, view assets.FogLookup, fog bool,
 	return out
 }
 
-// SetBorderMarks uploads the three mark sprites (layer 7 slots 0x0E..0x10,
+// SetBorderMarks keeps the three mark sprites (layer 7 slots 0x0E..0x10,
 // already cropped to their content, as frame bounds are). Without them no
-// marks are drawn.
+// marks are drawn. The images come from the prop cache at draw time, so a
+// texture-scale change (which drops the cache) rebuilds them.
 func (r *Renderer) SetBorderMarks(sprites [3]engine.SpriteAt) {
 	for i, sp := range sprites {
 		if sp.W <= 0 || sp.H <= 0 || len(sp.Pix) < sp.W*sp.H*4 {
-			r.marks[i] = nil
-			continue
+			sp = engine.SpriteAt{}
 		}
-		r.marks[i] = r.propImage(sp, -1, false)
+		r.marks[i] = sp
 	}
 }
 
+// markImages resolves the mark images at the current texture scale.
+func (r *Renderer) markImages() (imgs [3]*ebiten.Image, ok bool) {
+	for i, sp := range r.marks {
+		if sp.W > 0 {
+			imgs[i] = r.propImage(sp, -1, false)
+			ok = true
+		}
+	}
+	return imgs, ok
+}
+
 func (r *Renderer) drawBorderMarks(dst *ebiten.Image, s *assets.Savegame, camX, camY, zoom float64, w, h int) {
-	if r.marks == [3]*ebiten.Image{} {
+	imgs, ok := r.markImages()
+	if !ok {
 		return
 	}
-	filter := ebiten.FilterNearest
-	if zoom < 1 {
-		filter = ebiten.FilterLinear
-	}
 	for _, m := range BorderMarks(s, r.fogView, r.fog, camX, camY, zoom, w, h) {
-		img := r.marks[m.Colour]
+		img := imgs[m.Colour]
 		if img == nil {
 			continue
 		}
-		op := &ebiten.DrawImageOptions{Filter: filter}
-		op.GeoM.Scale(zoom, zoom)
+		// An upscaled image is drawn back at the art's size times the zoom.
+		sx := zoom * float64(r.marks[m.Colour].W) / float64(img.Bounds().Dx())
+		op := &ebiten.DrawImageOptions{Filter: filterFor(sx)}
+		op.GeoM.Scale(sx, sx)
 		op.GeoM.Translate(m.X, m.Y)
 		dst.DrawImage(img, op)
 	}
