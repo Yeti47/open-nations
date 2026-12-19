@@ -8,14 +8,14 @@ import (
 	"github.com/Yeti47/open-nations/internal/sim"
 )
 
-// The side panel's city listbox (widget +0x78): the local faction's cities
+// The side panel's city listbox: the local faction's cities
 // with their status bubbles.
 
-// CityListBox is the original's the original list at panel coordinates
+// CityListBox is the original's list at panel coordinates
 // (0x14, 200)–(0x8C, 0x10E): five rows of ListLineHeight.
 var CityListBox = ListBox{X: PanelX, Y: 0, ItemLeft: 0x14, ItemTop: 200, ItemRight: 0x8C, ItemBot: 0x10E}
 
-// cityRing is the the original RING scrollbar rectangle (0xAC, 0xCF)–(0xCA,
+// cityRing is the original's RING scrollbar rectangle (0xAC, 0xCF)–(0xCA,
 // 0x122) in panel coordinates.
 var cityRing = image.Rect(0xAC, 0xCF, 0xCA, 0x122)
 
@@ -36,14 +36,14 @@ type CityRow struct {
 }
 
 // CityList is the list box state: the local faction's entries in list
-// order, the scroll offset +0x64 and the selection +0x68.
+// order, the scroll offset and the selection.
 type CityList struct {
 	Rows     []CityRow
 	Offset   int
 	Selected int32
 }
 
-// NewCityList is an empty list with no selection (+0x68 = -1).
+// NewCityList is an empty list with no selection (-1).
 func NewCityList() *CityList { return &CityList{Selected: -1} }
 
 func (c *CityList) find(id int32) int {

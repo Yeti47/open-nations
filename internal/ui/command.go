@@ -1,6 +1,6 @@
 package ui
 
-// Command is the u16 stored at menu-event +0x0B by the original. It is not a
+// Command is the u16 the original stores in a menu event. It is not a
 // panel-factory id; command routing translates between those namespaces.
 type Command uint16
 

@@ -11,7 +11,7 @@ import (
 // horizontally and a quarter vertically.
 type TileStep struct{ X, Y int }
 
-// DefaultStep is the engine's 64x44 isometric step (H/V from).
+// DefaultStep is the engine's 64x44 isometric step (H/V).
 var DefaultStep = TileStep{X: 32, Y: 22}
 
 // Scene is a composed isometric board.

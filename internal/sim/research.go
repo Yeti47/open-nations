@@ -238,7 +238,7 @@ func (w *World) runResearch(p *assets.PlayerState, rt *researchTask) int {
 	return 0
 }
 
-// cursor returns the faction table's the original cursor (+0x14).
+// cursor returns the faction table's cursor (+0x14).
 func (w *World) cursor(player int32) *int {
 	if w.cursors == nil {
 		w.cursors = map[int32]*int{}

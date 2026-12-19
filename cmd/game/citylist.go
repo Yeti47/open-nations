@@ -180,8 +180,7 @@ func (g *game) releaseCityList(x, y int) {
 }
 
 // cityViewCell is event 0x1D's camera cell for a city: its centre less
-// half the faction's Town-hall footprint, wrapped by the map size mask
-// (+0x0D).
+// half the faction's Town-hall footprint, wrapped by the map size mask.
 func cityViewCell(sg *assets.Savegame, odb *assets.ODB, faction int, c *assets.CityState) (x, y int) {
 	rows, cols := 0, 0
 	if odb != nil {

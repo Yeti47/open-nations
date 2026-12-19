@@ -642,7 +642,7 @@ func TestStartMissionDVMMatchesCampaignSaves(t *testing.T) {
 			if err != nil {
 				t.Fatalf("StartMission: %v", err)
 			}
-			// Re-seed runtime rand() deterministically after setup (matches srand(time(0)) in).
+			// Re-seed runtime rand() deterministically after setup (the original calls srand(time(0)) here).
 			w.Seed(1)
 
 			// 1. Relations and clusters match the save.

@@ -27,7 +27,7 @@ const (
 	heightLow      = 130
 
 	// Unit masks set by the unit constructor: +0x24 blocks a hop (and is
-	// written into move +0x40 by), +0x28 is the path search's mask (move
+	// written into move +0x40 by the move's creator), +0x28 is the path search's mask (move
 	// +0x40 of all other moves).
 	hopMask  = 0x3E
 	pathMask = 0x3C

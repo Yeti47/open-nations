@@ -122,7 +122,7 @@ func TestFleeTarget(t *testing.T) {
 			t.Errorf("unit at (%+d,%+d): %v %v, want %v %v", c.dx, c.dy, got, ok, c.want, c.ok)
 		}
 	}
-	// The x quotient goes through a 32-bit float (fstp DWORD): dx 1, dy 3
+	// The x quotient goes through a 32-bit float: dx 1, dy 3
 	// gives d = 3 and x offset trunc((R0+3) · float32(1/3)).
 	u.X, u.Y = wrap(101, n), wrap(103, n)
 	got, _ := w.fleeTarget(u, a)

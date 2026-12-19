@@ -283,7 +283,7 @@ type Entity struct {
 	// OriginX/OriginY are display object +0xB8/+0xBC (record +0x2A/+0x2E),
 	// an extra sprite offset the original subtracts with the dv.od hotspot.
 	OriginX, OriginY int
-	// Raw holds the raw the original / vtable+8 bytes for byte-identical
+	// Raw holds the record's raw bytes as the original wrote them, for byte-identical
 	// round-tripping.
 	Raw EntityRaw
 }

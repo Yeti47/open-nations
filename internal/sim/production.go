@@ -122,7 +122,7 @@ func (q *productionQueue) run() int {
 	return productionRun
 }
 
-// complete is vtable slot 5: one unit of the product, a pickup for the
+// complete is the queue's completion step: one unit of the product, a pickup for the
 // Transporters, and the same order again; event 0x40 stops the work
 // layers.
 func (q *productionQueue) complete(b *assets.Entity, bobj assets.ODBObject, h *constructionOrder) {
@@ -178,7 +178,7 @@ func (w *World) restoreProduction(st assets.SchedTask) *Task {
 	return t
 }
 
-// Percent is the queue's vtable slot 6, the progress the
+// Percent is the queue's progress, the value the
 // production panel shows: 0 while the head waits (+0x3C == 0), else the
 // share of the ten runs that have passed.
 func (s ProductionState) Percent() int {

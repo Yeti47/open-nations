@@ -18,8 +18,7 @@ const (
 	towerSlotMin, towerSlotMax = 0x1D, 0x24
 )
 
-// towerBonus is the tower shot's +0x28: ⌊wdb +0x14 · 1.5⌋ (fild, fmul
-// [ ] = 1.5, __ftol).
+// towerBonus is the tower shot's +0x28: ⌊wdb +0x14 · 1.5⌋.
 func towerBonus(wp *assets.Weapon) int {
 	return int(math.Trunc(float64(wp.Range) * 1.5))
 }

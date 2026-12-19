@@ -18,7 +18,7 @@ func (g *game) saveTo(path string) error {
 }
 
 // writeSave syncs the live camera cell into the save's session globals
-// (+0x10/+0x14) and writes sim.World.Marshal() to path.
+// and writes sim.World.Marshal() to path.
 func (g *game) writeSave(path string) error {
 	if g.sim == nil || g.save == nil {
 		return fmt.Errorf("no live simulation to save")

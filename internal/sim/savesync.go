@@ -11,7 +11,7 @@ import (
 )
 
 // Saving the World. The original writes every bucketed task through its
-// vtable save slot: a header (+0x04, +0x18, +0x19, +0x08,
+// save method: a header (+0x04, +0x18, +0x19, +0x08,
 // child), then the type's payload. The port mirrors that with Task.Save;
 // entities, players, cities, the grid and the territory are already the
 // save's own structures and are written as they stand.

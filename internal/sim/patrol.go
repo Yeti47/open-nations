@@ -111,7 +111,7 @@ func (p *patrolTask) bind(t *Task) {
 	}
 }
 
-// dropChild is the child's destructor (vtable slot 0).
+// dropChild is the child's destructor.
 func (p *patrolTask) dropChild() {
 	switch c := p.sub.(type) {
 	case *attackTask:

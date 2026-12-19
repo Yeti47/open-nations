@@ -10,7 +10,7 @@ import (
 
 // Trade route panel 13.
 
-// cityNames is the UI's city-name list of faction f (+0x48).
+// cityNames is the UI's city-name list of faction f.
 func (g *game) cityNames(f int) []ui.ListRow { return ui.CityNames(g.save, f) }
 
 // buildTradeRoute is the jump-table case the original for the first

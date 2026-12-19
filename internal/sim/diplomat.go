@@ -106,7 +106,7 @@ func (w *World) RecallDiplomat(embassy uint16) bool {
 			t.Override = assignDelay
 			w.freeze(t)
 			w.leaving[unit].parked = t
-		case u.Target != -1: // +0x6C: +0x04 = 5, slot 8 with flag 0
+		case u.Target != -1: // +0x6C: +0x04 = 5, send-out with flag 0
 			t.Override = assignDelay
 			w.sendOut(unit, uint16(u.Target))
 		}

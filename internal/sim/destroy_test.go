@@ -188,14 +188,14 @@ func TestDestroySite(t *testing.T) {
 }
 
 // TestHitDestroysBuilding: a hit taking a building to 0 goes through the
-// building's slot 1, not the unit death.
+// building's zero-HP handler, not the unit death.
 func TestHitDestroysBuilding(t *testing.T) {
 	w := attackedWorld(t, "SAVEGAME.070")
 	b := pickBuilding(t, w, assets.BuildingFinished, func(e *assets.Entity) bool { return e.Slot != slotTownHall })
 	_, c, _ := w.ownerCity(b)
 	pop := c.Population
 	b.HP = 0
-	w.slot1(b)
+	w.atZeroHP(b)
 	if w.collapses[b.ID] == nil {
 		t.Fatal("no collapse task")
 	}
@@ -382,7 +382,7 @@ func TestCollapseStartPlaysSound(t *testing.T) {
 	w.OnSound = func(id uint16, sound int) { got = append(got, cue{id, sound}) }
 	bid := b.ID
 	b.HP = 0
-	w.slot1(b)
+	w.atZeroHP(b)
 	if len(got) != 1 || got[0] != (cue{bid, 53}) {
 		t.Fatalf("collapse start sounds = %v, want one (%d, 53)", got, bid)
 	}

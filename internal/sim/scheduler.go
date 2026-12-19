@@ -2,8 +2,8 @@ package sim
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// Task is one scheduler task (base built by). Run is the vtable slot-1
-// method; its return value is the delay in ticks until the next run, and 0
+// Task is one scheduler task. Run is the task's run method; its
+// return value is the delay in ticks until the next run, and 0
 // ends the task.
 type Task struct {
 	ID   int32 // task +0x0C
@@ -18,10 +18,10 @@ type Task struct {
 	// order handler skips a unit already doing the same.
 	Order bool
 	Run   func() int
-	// Free is the destructor (vtable slot 0), called when the run loop
+	// Free is the destructor, called when the run loop
 	// deletes the task (finished, or popped dead with +0x04 == 0).
 	Free func()
-	// Save is the vtable save slot ("World sync"): it sets rec.Payload (after the
+	// Save is the task's save method ("World sync"): it sets rec.Payload (after the
 	// generic header) and rec.Child. rec arrives with the live header and, for a
 	// loaded task, the loaded payload and child, from which encoders may copy
 	// unmodelled bytes (nil for a task created in play). nil means the port
@@ -100,7 +100,7 @@ func (s *Scheduler) Step() {
 		s.buckets[cur][n] = nil
 		s.buckets[cur] = s.buckets[cur][:n]
 		if t.Dead && t.Override == 0 {
-			t.free() // deleted (vtable slot 0)
+			t.free() // deleted (destructor)
 			continue
 		}
 		delay := 0

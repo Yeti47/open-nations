@@ -14,8 +14,8 @@ const (
 	sidestepRoute = 3 // The original avoids the first three route cells
 )
 
-// stepAround is the neighbour order the original build (on x and y,
-// pushed back by).
+// stepAround is the neighbour order the original builds (on x and y,
+// pushed back by the original's helpers).
 var stepAround = [8][2]int{{-1, 0}, {-1, -1}, {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}}
 
 // sidestep is the 0x60-byte type-0x0F task.

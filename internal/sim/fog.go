@@ -57,7 +57,7 @@ func (w *World) restoreFog() {
 	}
 }
 
-// changeFog implements the the original discs for one viewer. Only the
+// changeFog implements the original's discs for one viewer. Only the
 // local plane updates the shared redraw bit and saved minimap.
 func (w *World) changeFog(player, x, y, radius int, reveal bool) {
 	n := w.n()

@@ -73,7 +73,7 @@ type View struct {
 	Objects        ObjectLookup
 	ObjectSprites  *engine.ObjectSprites
 	BuildItems     []BuildItem
-	ListRow        int // list panel +0x2C: the original row offset (ListGrid)
+	ListRow        int // the list's first shown row (ListGrid)
 	Gold           GoldView
 	BuildStock     [5]uint32
 	HasBuildStock  bool
@@ -176,8 +176,8 @@ func NewRenderer(dataDir, faction string) (*Renderer, error) {
 	if err != nil {
 		info = nil
 	}
-	// dv7pts2 is the one font the original retunes: tracking +0x08
-	// = 0, space width +0x0C = 4.
+	// dv7pts2 is the one font the original retunes: tracking 0
+	// and space width 4.
 	small := NewFontRenderer(smallFont)
 	small.Tracking, small.SpaceWidth = 0, 4
 	return &Renderer{sprites: sprites, menuSprites: menuSprites, interfaceOD: od, labels: labels,
@@ -262,8 +262,8 @@ func (r *Renderer) label(id uint32, fallback string) string {
 	return fallback
 }
 
-// widgetTint is the button draw's flag tint (context +0x60(1, 1,
-// colour)): the picture blended 50 % with the colour, nothing drawn
+// widgetTint is the button draw's flag tint: the picture
+// is blended 50 % with the colour, nothing drawn
 // behind it. Measured on two captures of the original (2026-12-13,
 // Pimmons and Amazons training lists): disabled items have every channel
 // at 0.50-0.54x, unaffordable ones 0.50x plus about 64 in red.
@@ -517,7 +517,7 @@ func (r *Renderer) drawBuild(dst *ebiten.Image, v View) {
 		y := BuildOriginY + (local/BuildColumns)*BuildStrideY
 		item := v.BuildItems[index]
 		// statuses 2/4 disable the item, 3 tints it, and so is every
-		// cost icon the city's stock (event +0x5A) does not cover.
+		// cost icon the city's stock does not cover.
 		t := tintNone
 		switch item.Status {
 		case StatusResearch, StatusAlreadyBuilt:
@@ -549,7 +549,7 @@ func (r *Renderer) drawBuild(dst *ebiten.Image, v View) {
 	r.drawPager(dst, v.Layout, grid, v.ListRow, len(v.BuildItems))
 }
 
-// drawPager draws the the original pager buttons that exist for the row:
+// drawPager draws the original's pager buttons that exist for the row:
 // PFEILRECHTS (an up arrow, row--) at (x+101, bottom-14) and PFEILLINKS (a
 // down arrow, row++) at (x+20, bottom-13), bottom = H-1.
 func (r *Renderer) drawPager(dst *ebiten.Image, l Layout, g ListGrid, row, count int) {
@@ -704,7 +704,7 @@ func (r *Renderer) drawEndBox(dst *ebiten.Image, text string, l Layout) {
 	vector.DrawFilledRect(dst, float32(rc.Min.X), float32(rc.Min.Y), float32(rc.Dx()), float32(rc.Dy()), color.RGBA{A: 0xD0}, false)
 	vector.StrokeRect(dst, float32(rc.Min.X), float32(rc.Min.Y), float32(rc.Dx()), float32(rc.Dy()), 1, white, false)
 	r.title.Draw(dst, text, rc.Min.X+24, rc.Min.Y+20, white)
-	ok := r.label(181, "OK") // the original's button, DV.tdb +0x2D4
+	ok := r.label(181, "OK") // the original's button
 	okW, okH := r.title.Measure(ok)
 	r.title.Draw(dst, ok, rc.Min.X+(rc.Dx()-okW)/2, rc.Max.Y-okH-14, white)
 }

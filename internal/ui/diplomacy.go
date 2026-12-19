@@ -11,15 +11,15 @@ import (
 
 // Diplomacy is event 0x25, the data of panel 14.
 type Diplomacy struct {
-	Relation  [3]uint8 // +0x0F: state with faction i, 0xFF without a node
-	Peace     [3]uint8 // +0x12: player +0x261 + i (accept kind 3)
-	Armistice [3]uint8 // +0x15: player +0x264 + i (accept kind 2)
-	// MissionPlayer / MissionKind are +0x18 / +0x19: the running mission
+	Relation  [3]uint8 // state with faction i, 0xFF without a node
+	Peace     [3]uint8 // player +0x261 + i (accept kind 3)
+	Armistice [3]uint8 // player +0x264 + i (accept kind 2)
+	// MissionPlayer / MissionKind are the running mission
 	// of the selected Embassy's resident, 0xFF without one.
 	MissionPlayer, MissionKind uint8
 }
 
-// NoMission is the +0x18 / +0x19 value without a running mission.
+// NoMission is the mission value without a running mission.
 const NoMission = 0xFF
 
 // NewDiplomacy builds event 0x25 for player p; mission reports the first
@@ -194,5 +194,5 @@ func (r *Renderer) drawDiplomacy(dst *ebiten.Image, ev Diplomacy, v View) {
 	}
 }
 
-// slotDiplomat is the Diplomat's object slot (entry +0x34).
+// slotDiplomat is the Diplomat's object slot.
 const slotDiplomat = 13

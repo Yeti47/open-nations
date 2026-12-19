@@ -9,7 +9,7 @@ import (
 	"github.com/Yeti47/open-nations/internal/assets"
 )
 
-// NoProduction is the percentage byte (+0x13) of a building without a
+// NoProduction is the percentage byte of a building without a
 // production queue.
 const NoProduction = 0xFF
 
@@ -17,9 +17,9 @@ const NoProduction = 0xFF
 // ("Production"). The draw looks the building's product and its inputs
 // up again; they never change, so the event carries them resolved.
 type Production struct {
-	Building uint32    // +0x0F object id
-	Percent  uint8     // +0x13: NoProduction without a 0x13 queue
-	Stock    [11]int32 // +0x14
+	Building uint32 // object id
+	Percent  uint8  // NoProduction without a 0x13 queue
+	Stock    [11]int32
 	Product  int       // .odb +0x11C of the building
 	Inputs   [5]uint32 // the product's .odb +0xF0.. costs (first five)
 }

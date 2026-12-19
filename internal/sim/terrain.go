@@ -22,7 +22,7 @@ const (
 
 // CellShade computes a cell's shade byte from its four cardinal neighbours'
 // heights (h(x,y-1), h(x+1,y), h(x,y+1), h(x-1,y)). The float32 casts match
-// the x87 32-bit fst/fstp spills in AN.exe.
+// the original's 32-bit intermediate results.
 func CellShade(hUp, hRight, hDown, hLeft uint16) byte {
 	a := float64(int32(hLeft) - int32(hRight))
 	b := float64(int32(hDown) - int32(hUp))

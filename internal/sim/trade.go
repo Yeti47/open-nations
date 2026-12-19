@@ -353,7 +353,7 @@ func (w *World) StopTrader(unit uint16) {
 // TraderRoute is what the original reads from a Trader's 0x20: the one
 // in +0x30 or parked under it (+0x30 -> +0x20).
 type TraderRoute struct {
-	// Running is event +0x12: a 0x20 is found and, when it is +0x30
+	// Running: a 0x20 is found and, when it is +0x30
 	// itself, its +0x04 is not positive.
 	Running bool
 	// Home / Target are the city ids of +0x24 / +0x28 (NoRouteCity
@@ -398,8 +398,8 @@ func (w *World) parkedUnder(unit uint16, top int32) *parkEntry {
 	return nil
 }
 
-// MarketCities lists, for p = 0..2 as the trade route panel fills
-// event +0x13: for the owner itself and every player at peace with it,
+// MarketCities lists, for p = 0..2 as the trade route panel fills its
+// event: for the owner itself and every player at peace with it,
 // the ids of its cities (in list order) that have a finished market.
 func (w *World) MarketCities(owner int32) [3][]int32 {
 	var out [3][]int32
@@ -505,7 +505,7 @@ func (tr *tradeTask) setCarry(c *carryTask) {
 	tr.w.carries[tr.unit] = c
 }
 
-// dropChild deletes the child (its vtable destructor): the carry leaves
+// dropChild deletes the child (its destructor): the carry leaves
 // the unit and a move it drove stops.
 func (tr *tradeTask) dropChild() {
 	w := tr.w
@@ -525,8 +525,8 @@ func (tr *tradeTask) dropChild() {
 // walkHome is the walk home without a market: the task fails, and a Trader
 // gets a move 0x06 in +0x30 to the first cell from its own city's centre
 // (+0x28..+0x30, square spiral) that its mask +0x24 allows, queued at 1.
-// [inferred] The original's spiral order is a jump table; the
-// port takes sim.spiral's order. The move runs on the port's unit loop
+// [inferred] The original's spiral order is not decoded
+// here; the port takes sim.spiral's order. The move runs on the port's unit loop
 // (setTopMove), as the player's moves do.
 func (tr *tradeTask) walkHome() int {
 	w := tr.w

@@ -111,7 +111,7 @@ func (g *game) rebuildPanel(panel ui.PanelID) panelOutcome {
 		return panelInfo // The original reports 0 or 8 for a group
 	}
 	if cmd == ui.CommandBuildingInfo {
-		// The jump table has no case 14: nothing is posted.
+		// The original has no case for command 14: nothing is posted.
 		return panelUnchanged
 	}
 	e := g.selection[0]
@@ -154,7 +154,7 @@ func (g *game) rebuildPanel(panel ui.PanelID) panelOutcome {
 		return g.buildTraining(e)
 	}
 	if cmd == ui.CommandResidents {
-		// The original with +0x244 != 0: e and its +0x58 list.
+		// A selected building: e and its +0x58 occupants.
 		if e.Kind != 1 {
 			return panelInfo
 		}
@@ -322,7 +322,7 @@ func (g *game) pressDiplomacy(w ui.DiplomacyWidget) {
 	g.refreshPanel(int32(g.player))
 }
 
-// selectedEntity is the first selected entity (player +0x240 head) the
+// selectedEntity is the first selected entity (the head of the selection) the
 // training clicks act on, re-read from the save.
 func (g *game) selectedEntity() (assets.Entity, bool) {
 	if len(g.selection) == 0 {
@@ -366,7 +366,7 @@ func (g *game) orderTraining(index int) {
 }
 
 // sendOutResident is the panel-9 item click in the building view: event
-// 0x3A (+0x0B = the item's slot) -> on the first selected building,
+// 0x3A (with the item's slot) -> on the first selected building,
 // then the original.
 func (g *game) sendOutResident(index int) {
 	b, ok := g.selectedEntity()
@@ -451,7 +451,7 @@ func (g *game) groupKeepOnly(id uint16) {
 	}
 }
 
-// groupDrop is the icon's +0x84 callback (right release): the
+// groupDrop is the icon's right-release callback: the
 // object leaves the selection and the rest is re-posted as event 0x28.
 func (g *game) groupDrop(id uint16) {
 	if _, ok := g.groupMember(id); !ok {
@@ -628,7 +628,7 @@ func (g *game) pressUnitButton(b ui.UnitButton) {
 			started := g.issue(sim.Command{Op: sim.CmdPatrol, IDs: []uint16{e.ID}}) != 0
 			log.Printf("ui: event 0x4E patrol unit %d: %v", e.ID, started)
 		}
-		// cancel placement and enter patrol waypoint mode (+0x30 = 1, +0x34 = 0).
+		// cancel placement and enter patrol waypoint mode.
 		g.cancelPlacement()
 		g.patrolMode, g.patrolAdded = true, 0
 		g.notice = "Patrol: click a waypoint (hold Ctrl for more, right-click to stop)"
@@ -699,7 +699,7 @@ func (g *game) pressBuildingButton(b ui.BuildingButton) {
 }
 
 // releasePatrolWaypoint is the viewport left release while in patrol
-// waypoint mode (+0x30 != 0): picks the map cell with ScreenCell, posts
+// waypoint mode: picks the map cell with ScreenCell, posts
 // event 0x4F (AddPatrolWaypoint), and exits mode unless Ctrl is held and
 // fewer than 8 clicks have been made.
 func (g *game) releasePatrolWaypoint(sx, sy int, ctrl bool) {
@@ -793,7 +793,7 @@ func (g *game) refreshPanel(player int32) {
 		return
 	}
 	if g.panel == ui.PanelGroupInfo {
-		g.buildGroupInfo() // command 0, +0x244 != 1: the original
+		g.buildGroupInfo() // command 0 unless exactly one is selected
 		return
 	}
 	if _, ok := panelCommand(g.panel); !ok {

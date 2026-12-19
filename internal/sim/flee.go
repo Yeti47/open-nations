@@ -136,7 +136,7 @@ func (f *fleeTask) run() int {
 // attacker in the unit's direction. The division is x87 with the MSVC
 // runtime's 53-bit precision control, so float64 reproduces it [inferred:
 // the default _controlfp state]; the x quotient is stored as a 32-bit
-// float first (fstp DWORD at).
+// float first.
 func (w *World) fleeTarget(u, a *assets.Entity) (Point, bool) {
 	n := w.n()
 	dx, dy := wrapDelta(u.X-a.X, n), wrapDelta(u.Y-a.Y, n)

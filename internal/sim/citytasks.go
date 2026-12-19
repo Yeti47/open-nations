@@ -189,7 +189,7 @@ func (w *World) Decay(owner *assets.PlayerState, c *assets.CityState) {
 					e.HP = obj.MaxHP
 				} else if e.HP < 1 {
 					// [deviation] the original then calls the building's
-					// vtable slot 1 (destroyBuilding); unreachable with
+					// zero-HP handler (destroyBuilding); unreachable with
 					// the shipped .odb (smallest +0xAC is 350), and not
 					// called inside this city walk.
 					e.HP = 0

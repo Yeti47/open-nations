@@ -41,8 +41,8 @@ func (w *World) RenameCity(building uint16, owner int32, name string) bool {
 }
 
 // DemolishBuilding is event 0x21: requires an active local building whose
-// city's first Town hall is active, and runs building vtable slot 1
-// (destroyBuilding).
+// city's first Town hall is active, and runs the building's zero-HP
+// handler (destroyBuilding).
 func (w *World) DemolishBuilding(building uint16, owner int32) bool {
 	if w == nil {
 		return false

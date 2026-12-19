@@ -2,9 +2,9 @@ package ui
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// Player messages: MessageLog is the local player's message sink +0x22C
-// together with the message manager's on-screen list (with speech off,
-// the Space jump at). Times are milliseconds of a caller-supplied clock
+// Player messages: MessageLog is the local player's message sink
+// together with the message manager's on-screen list (with speech off)
+// and the Space jump. Times are milliseconds of a caller-supplied clock
 // (the original's GetTickCount).
 
 // MessageSlots is the sink's size: one {throttle, last} pair per
@@ -23,8 +23,7 @@ const (
 	noMessageCel = -1
 )
 
-// MessageEntry is one node: +0x08 expiry, +0x0C text, +0x10/+0x14
-// cell (-1 none).
+// MessageEntry is one message: its expiry, text and cell (-1 none).
 type MessageEntry struct {
 	Expiry int64
 	Text   string

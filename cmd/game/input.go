@@ -52,7 +52,7 @@ func resolveFaction(s *assets.Savegame, requested string) (int, string, error) {
 }
 
 // canBuild is the GEBAEUDEBAUEN test: the side panel's city-name list of the
-// local faction (+0x4C + 12·faction, the count kept by events 0x1C) is not
+// local faction (the count kept by events 0x1C) is not
 // empty. The command
 // strip picks it up on its next rebuild, as the original does.
 func (g *game) canBuild() bool {
@@ -125,7 +125,7 @@ func (g *game) setSelection(selection []assets.Entity) {
 		g.panel = ui.PanelNone
 		g.lastClickValid = false
 	} else if len(g.selection) > 1 {
-		g.panel = ui.PanelGroupInfo // The original command 0, +0x244 != 1: the original
+		g.panel = ui.PanelGroupInfo // command 0 unless exactly one is selected
 		g.buildGroupInfo()
 	} else {
 		switch g.selection[0].Kind {
@@ -721,9 +721,9 @@ func (g *game) updateMouse(now time.Time) {
 				switch {
 				case g.patrolMode:
 					_, ctrl := shiftOrCtrl()
-					g.releasePatrolWaypoint(g.dragX1, g.dragY1, ctrl) // +0x30 set
+					g.releasePatrolWaypoint(g.dragX1, g.dragY1, ctrl) // in waypoint mode
 				case g.place != nil:
-					g.releasePlacement() // +0x70 set
+					g.releasePlacement() // in placement mode
 				default:
 					g.handleMapLeftRelease(now)
 				}
@@ -837,7 +837,7 @@ func (g *game) updateMouse(now time.Time) {
 	if inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonRight) {
 		fromMap := g.rightDown
 		if onPanel && !fromMap {
-			// The original 0x205: the row's +0x84 callback.
+			// The original's right release on a row.
 			if h := g.cityHitAt(x, y); h.Kind == ui.CityHitRow {
 				g.jumpToCity(h.Row)
 			}
@@ -845,10 +845,10 @@ func (g *game) updateMouse(now time.Time) {
 		if g.rightDown {
 			g.dragX1, g.dragY1 = g.mouseX, g.mouseY
 			if g.patrolMode {
-				g.patrolMode, g.patrolAdded = false, 0 //  clears +0x30/+0x34 and falls through
+				g.patrolMode, g.patrolAdded = false, 0 // leaves waypoint mode and falls through
 			}
 			if g.place != nil {
-				g.cancelPlacement() // +0x70 set
+				g.cancelPlacement() // in placement mode
 			} else if onMap {
 				g.handleMapRightRelease()
 			}
@@ -1154,7 +1154,7 @@ func absInt(v int) int {
 	return v
 }
 
-// pagedPanel reports the the original list panels: build, residents and
+// pagedPanel reports the original's list panels: build, residents and
 // training.
 func (g *game) pagedPanel() bool {
 	return g.panel == ui.PanelBuild || (g.panel == ui.PanelResidents && g.residents != nil) ||

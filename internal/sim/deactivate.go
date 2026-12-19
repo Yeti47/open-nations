@@ -52,7 +52,7 @@ func (w *World) dropBuildingTask(b uint16) {
 // deactivate deactivates a building (state != 0 only): state 0, the standing
 // charge, wish requirement and storage room given back, and building +0x30
 // killed (a producer's task is parked with +0x04 = 10 instead, to be
-// resumed by). An active building (+0x34) posts message 0x0B to its owner;
+// resumed later). An active building (+0x34) posts message 0x0B to its owner;
 // a destroyed one is already inactive (clears +0x34 first). Event 0x2F
 // stops the display's work layers (worklayers.go). An Embassy that leaves
 // its player without a finished one resets the relations (embassyLost).

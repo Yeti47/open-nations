@@ -5,19 +5,19 @@ import (
 )
 
 // GoldView is what the in-game side panel (class) shows of the local
-// player's gold: the treasure chest SCHATZKISTE (side panel +0x68, drawn
+// player's gold: the treasure chest SCHATZKISTE (drawn
 // by its draw over the background at the sprite's own content rect p1..p4
 // = panel-local (110,260)..(172,318)) and the counter the original steps
 // toward the gold.
 type GoldView struct {
 	// ChestFrame is the chest's frame 0..6 (0 closed).
 	ChestFrame int
-	// Text is the counter's "%d" static control (side panel +0x18C), or
+	// Text is the counter's "%d" static control, or
 	// "" before the first gold event 0x3F.
 	Text string
 }
 
-// The counter is a the original static text at side-panel-local
+// The counter is the original's static text at side-panel-local
 // (18,280)..(118,296), right-aligned and vertically centred, white, in
 // dv10pta.
 const (

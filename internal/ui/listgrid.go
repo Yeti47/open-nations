@@ -2,7 +2,7 @@ package ui
 
 // ListGrid is one the original item grid (build, townspeople and training
 // panels): Cols columns, Per items visible (Cols * rows that fit below the
-// grid origin). The list panel's +0x2C is a **row** offset, not a page: the
+// grid origin). The list's scroll offset counts **rows**, not a page: the
 // window shows the visible items [Cols*row, Cols*row + Per), and each pager
 // click or wheel notch moves it by one row (row-- row++).
 type ListGrid struct {

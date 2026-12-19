@@ -27,7 +27,7 @@ const (
 	catchUpTicks = 12   // a backlog beyond this runs at double pace
 )
 
-// chatPrompts are DV.tdb +0x324/+0x3D0/+0x3D4/+0x3D8: the chat line's
+// chatPrompts are the chat line's
 // prompt per F1..F4.
 var chatPrompts = [4]struct {
 	id       uint32

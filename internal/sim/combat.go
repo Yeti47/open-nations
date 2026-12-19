@@ -589,7 +589,7 @@ func (w *World) applyHit(a, t *assets.Entity) {
 			t.HP = maxHP
 		} else if t.HP < 1 {
 			t.HP = 0
-			w.slot1(t)
+			w.atZeroHP(t)
 		}
 	case assets.WeaponHeal:
 		t.HP += wp.DamageMin + w.rng.next()%(wp.DamageMax-wp.DamageMin)
@@ -597,7 +597,7 @@ func (w *World) applyHit(a, t *assets.Entity) {
 			t.HP = maxHP
 		} else if t.HP < 1 {
 			t.HP = 0
-			w.slot1(t)
+			w.atZeroHP(t)
 		}
 	case assets.WeaponBomb:
 		if !a.Active {
@@ -611,17 +611,17 @@ func (w *World) applyHit(a, t *assets.Entity) {
 					t.HP = maxHP
 				} else if t.HP < 1 {
 					t.HP = 0
-					w.slot1(t)
+					w.atZeroHP(t)
 				}
 			}
 		}
-		w.slot1(a)
+		w.atZeroHP(a)
 	}
 }
 
-// slot1 is the target's vtable slot 1 when a hit takes it to 0: a unit
-// dies, a building is destroyed, an animal becomes a carcass.
-func (w *World) slot1(t *assets.Entity) {
+// atZeroHP is the target's zero-HP handler, run when a hit takes it to 0:
+// a unit dies, a building is destroyed, an animal becomes a carcass.
+func (w *World) atZeroHP(t *assets.Entity) {
 	switch t.Kind {
 	case 1:
 		w.destroyBuilding(t.ID)
@@ -632,7 +632,7 @@ func (w *World) slot1(t *assets.Entity) {
 	}
 }
 
-// killAnimal is the resource object's slot 1: a guarded object (a live
+// killAnimal is the resource object's zero-HP handler: a guarded object (a live
 // animal) loses its behaviour task (+0x30) and its guard (+0x4C) and
 // shows the carcass (display state 4, event 7); any other is removed.
 func (w *World) killAnimal(o *assets.Entity) {

@@ -13,9 +13,9 @@ const (
 	huntingLeash = 4  // The original distance the Hunter may stray
 	animCarcass  = 4  // display state +0x40 of a dead animal
 
-	TextWatches  = 267 // "Watches out for animals" (+0x42C)
-	TextHunts    = 268 // "Hunts %s" (+0x430)
-	TextToGround = 279 // "On the way to hunting ground" (+0x45C)
+	TextWatches  = 267 // "Watches out for animals"
+	TextHunts    = 268 // "Hunts %s"
+	TextToGround = 279 // "On the way to hunting ground"
 )
 
 // huntingTask is the 0x30-byte task: +0x1C unit, +0x14 child (a gather
@@ -116,7 +116,7 @@ func (h *huntingTask) run() int {
 	return h.toGround()
 }
 
-// toGround is the spiral (jump tables, the gather's shape): the first
+// toGround is the spiral (the gather's shape): the first
 // free cell from the ground becomes the ground (z 0) and a move child
 // (flag 1) walks there.
 // [deviation] The original spiral is unbounded; without a free cell

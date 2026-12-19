@@ -24,7 +24,7 @@ const (
 	siteQueueFirst  = 10         // The original queues the 0x11 with delay 10
 )
 
-// PlacementMask: the the original flags that block a building of .odb +0xA8 slot (a role: callers pass
+// PlacementMask: the original's flags that block a building of .odb +0xA8 slot (a role: callers pass
 // World.role). The Town hall (0x28) must lie outside every territory, the others inside the active city's
 // (0x800); 0x2D may not stand on high ground (0x100), 0x32 only on high ground (0x200|0x400).
 func PlacementMask(slot int) uint32 {

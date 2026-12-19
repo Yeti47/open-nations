@@ -90,7 +90,7 @@ type ODBObject struct {
 	// original, tasks 0x1C/0x26, placement the original.
 	Radius int32
 	// ResidentSlot is +0xD8: for kind-1 buildings, the worker unit slot (-1
-	// when none); the original copies it to 0x23 event +0x13 so panel 9
+	// when none); the original copies it into event 0x23 so panel 9
 	// switches to the "In the building" view.
 	ResidentSlot int32
 	// MaxOccupants is +0xDC: the original admits a class-2 unit into a

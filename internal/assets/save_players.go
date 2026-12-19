@@ -88,13 +88,13 @@ type ResearchEntry struct {
 
 // CityState is one 0x5D4-byte city block.
 type CityState struct {
-	// ID is city +0x24, from the the original id table. It is the key the
+	// ID is city +0x24, from the original's id table. It is the key the
 	// original use for city references.
 	ID            int32
 	X, Y, Z       int32
 	OwnerPlayerID int32
 	Name          string
-	// Founded is the u8 at +0x34 (set by). The original only shows the
+	// Founded is the u8 at +0x34 (set at founding). The original only shows the
 	// active city's panels while it is set.
 	Founded        bool
 	CityFlag       int32 // +0x38: the reference count (units, buildings, tasks)
@@ -161,10 +161,10 @@ type CityState struct {
 	// shown by the motivation panel and feeding the crowding metric.
 	Wishes []uint32
 	// TransformRate is +0x5C, the depot panel's "transform into food"
-	// slider in percent (case 5 copies it to event +0x15).
+	// slider in percent (case 5 copies it into the panel event).
 	TransformRate int32
-	// FoodProduction is the f32 at +0x70 ("Food production:" copies it to
-	// event +0x2F prints it with %5.1f).
+	// FoodProduction is the f32 at +0x70 (the needs panel's "Food
+	// production:" prints it with %5.1f).
 	FoodProduction float32
 	// FoodProduced is +0x60, the food delivered since the last food tick,
 	// and FoodProducedPrev +0x64 the previous period's; the type-1 task

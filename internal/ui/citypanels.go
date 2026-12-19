@@ -12,8 +12,8 @@ import (
 
 // ResourceLayer is the dv.odb / interface.OD layer of the nine resources
 // (raw material, wood, stone, iron, food, weapons, three luxury goods).
-// The original files layer L at object-table +4 + L*0x10, so the resource
-// code's +0x64 and +0x64 are layer 6.
+// The original keeps one object table per layer; the resource tables are
+// layer 6.
 const ResourceLayer = 6
 
 // ResourceCount is the number of resources the depot panel lists.
@@ -23,12 +23,12 @@ const ResourceCount = 9
 const noWish = 0xFF
 
 // Depot is the type-0x22 event the original builds inline (menu command 5)
-// for panel 10, "Depot". Field comments give the event offsets.
+// for panel 10, "Depot".
 type Depot struct {
-	CityID        uint16    // +0x0F: city +0x24 (caches the slider)
-	StorageCap    int32     // +0x11: city +0x54
-	TransformRate int32     // +0x15: city +0x5C
-	Stock         [11]int32 // +0x19: city +0x88..+0xB0
+	CityID        uint16    // city +0x24 (caches the slider)
+	StorageCap    int32     // city +0x54
+	TransformRate int32     // city +0x5C
+	Stock         [11]int32 // city +0x88..+0xB0
 }
 
 // NewDepot builds the 0x22 event from a city.
@@ -45,7 +45,7 @@ type DepotWidgetKind int
 
 const (
 	DepotKnob    DepotWidgetKind = iota // transform-rate RING knob
-	DepotConvert                        // UMWANDELN button (event 0x57, +0x0B = 0xFF)
+	DepotConvert                        // UMWANDELN button (event 0x57, slot 0xFF)
 )
 
 // DepotWidget is one clickable/draggable widget of panel 10 in screen coords.
@@ -141,7 +141,7 @@ type ResidentEntry struct {
 	Count uint16
 }
 
-// groupEntries lays out a the original-style group array: one entry per
+// groupEntries lays out a group array as the original does: one entry per
 // original object of layer and kind at its .odb +0x124 group, then the
 // content packs' objects in slot order after them (a clone inherits its
 // base's group). index maps a slot to its entry.
@@ -179,10 +179,10 @@ func groupEntries(objects []assets.ODBObject, layer, kind int) (entries []Reside
 // townspeople view when Building == 0, or the selected building's occupants
 // ("In the building") when Building != 0.
 type Residents struct {
-	Residents int32  // +0x0F: city +0x44 (0 in the building view)
-	Building  int32  // +0x13: 0 for the city view, else selected building's .odb +0xD8
-	Idle      uint16 // +0x17: city +0x4DC, "Avail. transp." (0 in the building view)
-	// Entries is the +0x19 array, indexed by .odb +0x124 group, one per
+	Residents int32  // city +0x44 (0 in the building view)
+	Building  int32  // 0 for the city view, else selected building's .odb +0xD8
+	Idle      uint16 // city +0x4DC, "Avail. transp." (0 in the building view)
+	// Entries is indexed by .odb +0x124 group, one per
 	// kind-0 object of the faction's layer.
 	Entries []ResidentEntry
 }
@@ -204,10 +204,10 @@ func NewResidents(c *assets.CityState, objects []assets.ODBObject, layer int, id
 	return ev
 }
 
-// NewBuildingResidents builds the selected-building variant (+0x244 != 0):
-// +0x13 is the building's .odb +0xD8 (-1 when it has no dedicated worker,
-// so +0x13 != 0), +0x17 = 0, and each entity in the building's +0x58
-// occupant list increments its .odb +0x124 group entry.
+// NewBuildingResidents builds the selected-building variant: Building is
+// the building's .odb +0xD8 (-1 when it has no dedicated worker, so never
+// 0), Idle is 0, and each entity in the building's +0x58 occupant list
+// increments its .odb +0x124 group entry.
 func NewBuildingResidents(s *assets.Savegame, bldg assets.Entity, objects []assets.ODBObject, lookup ObjectLookup, layer int) Residents {
 	ev := Residents{Building: -1}
 	if lookup != nil {
@@ -298,15 +298,15 @@ func (l Layout) ResidentsGrid(r Residents) ListGrid {
 
 // Motivation is the type-0x32 event the original builds for panel 8.
 type Motivation struct {
-	// Metrics is +0x0F..+0x1F: city +0x4A4 crime %, +0x4A8 food supply %,
+	// Metrics are city +0x4A4 crime %, +0x4A8 food supply %,
 	// +0x4AC crowding %, +0x4B0 house condition %, +0x4B4 overall.
 	Metrics [5]int32
-	// Wishes is +0x23..+0x2A: four fulfillable wishes, then four that need
+	// Wishes are four fulfillable wishes, then four that need
 	// more residents; 0xFF is empty.
 	Wishes [8]uint8
-	// FoodConsumption is +0x2B: residents * 0.2 (f32).
+	// FoodConsumption is residents * 0.2 (f32).
 	FoodConsumption float32
-	// FoodProduction is +0x2F: city +0x70.
+	// FoodProduction is city +0x70.
 	FoodProduction float32
 }
 
@@ -316,7 +316,7 @@ const foodPerResident = float32(0.2)
 // NewMotivation builds the needs panel event. A wish (city +0x4C4 slot) is
 // fulfillable unless layer 0 files a building (kind 1) there whose
 // owner-layer twin needs more residents (.odb +0x12C) than the city has.
-// The writes are reproduced literally: fulfillable wishes index from +0x23
+// The writes are reproduced literally: fulfillable wishes are written
 // without a bound (a fifth one lands in the second group), and each group's
 // unused bytes are set to 0xFF only if it has fewer than four entries.
 func NewMotivation(c *assets.CityState, objects ObjectLookup, ownerLayer int) Motivation {
@@ -325,7 +325,7 @@ func NewMotivation(c *assets.CityState, objects ObjectLookup, ownerLayer int) Mo
 		return ev
 	}
 	ev.Metrics = c.Motivation
-	var raw [8 + 64]uint8 // room for the unbounded writes past +0x2A
+	var raw [8 + 64]uint8 // room for the unbounded writes past the eighth wish
 	fulfil, need := 0, 0
 	for _, w := range c.Wishes {
 		slot := uint8(w)
@@ -362,7 +362,6 @@ func NewMotivation(c *assets.CityState, objects ObjectLookup, ownerLayer int) Mo
 		}
 	}
 	copy(ev.Wishes[:], raw[:8])
-	// fild +0x44; fmul f32 0.2; fstp f32.
 	ev.FoodConsumption = float32(float64(c.Residents) * float64(foodPerResident))
 	ev.FoodProduction = c.FoodProduction
 	return ev
@@ -463,9 +462,9 @@ func (r *Renderer) drawDepot(dst *ebiten.Image, ev Depot, objects ObjectLookup, 
 	r.sprite(dst, "UMWANDELN", DetailX+145, DetailY+215, false)
 }
 
-// drawResidents renders panel 9 for both the city variant (+0x13 == 0,
-// "Townspeople") and the selected-building variant (+0x13 != 0, "In the
-// building") and its the original grid of items.
+// drawResidents renders panel 9 for both the city variant (Building == 0,
+// "Townspeople") and the selected-building variant ("In the building"),
+// with the original's grid of items.
 func (r *Renderer) drawResidents(dst *ebiten.Image, ev Residents, v View) {
 	titleLabel, fallback := uint32(39), "Townspeople"
 	if ev.Building == -2 {

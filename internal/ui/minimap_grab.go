@@ -9,9 +9,8 @@ const (
 	minimapClickMax  = 5 // 0x202: a release within <5 px and <500 ms is a click
 )
 
-// MinimapGrab is the minimap's left-button state (+0x74 grabbed, +0x78/+0x7C
-// grab point, +0x80 time, +0x84/+0x88 camera at the grab). Cells are (row,
-// col) = the camera's +0x24/+0x28.
+// MinimapGrab is the minimap's left-button state: grabbed, the grab point
+// and time, and the camera at the grab. Cells are (row, col).
 type MinimapGrab struct {
 	Active         bool
 	x, y           int

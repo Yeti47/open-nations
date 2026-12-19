@@ -178,7 +178,7 @@ func (w *World) ScriptSpawnUnit(owner, city int32, slot, x, y int) (uint16, bool
 }
 
 // ScriptDamage takes n HP from a unit or building; at 0 the target's
-// slot 1 runs as after a hit (a unit dies, a building collapses).
+// zero-HP handler runs as after a hit (a unit dies, a building collapses).
 func (w *World) ScriptDamage(id uint16, n int32) bool {
 	t := w.liveEntity(id)
 	if t == nil || !t.Active || t.Kind > 1 || n <= 0 {
@@ -187,7 +187,7 @@ func (w *World) ScriptDamage(id uint16, n int32) bool {
 	t.HP -= n
 	if t.HP < 1 {
 		t.HP = 0
-		w.slot1(t)
+		w.atZeroHP(t)
 	}
 	return true
 }

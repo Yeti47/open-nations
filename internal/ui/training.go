@@ -32,7 +32,7 @@ const (
 	TrainStatusNotOffered  = -1
 )
 
-// noOrder fills the unused +0x10 queue entries (the original's 0xFF
+// noOrder fills the unused queue entries (the original's 0xFF
 // byte; the port's entries are ints so custom slots fit).
 const noOrder = -1
 
@@ -42,15 +42,15 @@ const TrainingSchool = 0x37
 
 // Training is the type-0x0A event.
 type Training struct {
-	Building int    // +0x0F: the building's .odb +0xA8
-	Queue    [5]int // +0x10: queued slots, head first, noOrder empty
-	// Entries is +0x15: one per kind-0 object of the building's layer, in
+	Building int    // the building's .odb +0xA8
+	Queue    [5]int // queued slots, head first, noOrder empty
+	// Entries has one entry per kind-0 object of the building's layer, in
 	// object order.
 	Entries   []TrainingEntry
-	Percent   uint8     // +0x69: queue vtable slot 6
-	Occupants uint8     // +0x6A: b +0x5C (0 without a queue)
-	Stock     [11]int32 // +0x6B: the building's trading stock
-	CityStock [11]int32 // +0x97: city +0x88
+	Percent   uint8     // the head order's progress
+	Occupants uint8     // building +0x5C (0 without a queue)
+	Stock     [11]int32 // the building's trading stock
+	CityStock [11]int32 // city +0x88
 }
 
 // TrainingQueue is what the original reads from building +0x30 when it is
@@ -84,7 +84,7 @@ func NewTraining(b assets.Entity, c *assets.CityState, objects []assets.ODBObjec
 		ev.Occupants = uint8(len(b.Occupants))
 		for i, s := range queue.Slots {
 			if i >= len(ev.Queue) {
-				break // the original writes past +0x14; the queue holds five
+				break // the original writes past the end; the queue holds five
 			}
 			ev.Queue[i] = int(s)
 		}

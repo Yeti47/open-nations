@@ -177,7 +177,7 @@ func (h *healTask) drop() {
 	h.patient = -1
 }
 
-// findPatient: the units the original lists in the disc of radius .odb
+// findPatient: the units lists in the disc of radius .odb
 // +0xB0 around the Priest that the original accepts (a hurt unit of its
 // faction) and that are below full condition; the nearest (strictly
 // nearer) becomes the patient.

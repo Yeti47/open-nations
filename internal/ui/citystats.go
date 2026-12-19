@@ -10,20 +10,20 @@ import (
 )
 
 // CityStats is the type-0x11 panel-state event built by the original for
-// panel 3 ("Finances"). Field comments give the event offsets.
+// panel 3 ("Finances").
 type CityStats struct {
-	MotivationRate uint8 // +0x10: (char) city +0x3C
-	// MotivationSpent is +0x11: rate == 0 || city +0x78 != 0. When false the
-	// panel shows the motivation money in parentheses and charges 0.
+	MotivationRate uint8 // (char) city +0x3C
+	// MotivationSpent is rate == 0 || city +0x78 != 0. When false the panel
+	// shows the motivation money in parentheses and charges 0.
 	MotivationSpent bool
-	ResearchRate    uint8 // +0x12: (char) city +0x40
-	// ResearchActive is +0x13: rate == 0 || city +0x58 != -1 (a research is
+	ResearchRate    uint8 // (char) city +0x40
+	// ResearchActive is rate == 0 || city +0x58 != -1 (a research is
 	// selected). When false the research money is parenthesised and charged 0.
 	ResearchActive  bool
-	Income          int32 // +0x14 (city +0x494 after)
-	MotivationMoney int32 // +0x18 (+0x498)
-	ResearchMoney   int32 // +0x1C (+0x49C)
-	StandingCharges int32 // +0x20 (+0x4A0)
+	Income          int32 // city +0x494 after
+	MotivationMoney int32 // city +0x498
+	ResearchMoney   int32 // city +0x49C
+	StandingCharges int32 // city +0x4A0
 }
 
 // NewCityStats builds the city statistics event from a city and the finance
@@ -242,9 +242,9 @@ func cityStatsTexts(ev CityStats) []panelText {
 // sliderKnob returns the RING knob's top-left relative to its SLIDERHANDEL
 // track for a 0..100 value. The original places the knob at (x0,y0) and sets
 // travel = (x1 - knobW) - x0 + 1; its SetValue the original moves only x, to
-// x0 + travel*value/range. The original also computes a vertically centred y
-// into slider +0x54, but writes the knob rect back unchanged and nothing in
-// the slider class reads +0x54 again, so the knob stays at y0.
+// x0 + travel*value/range. The original also computes a vertically centred y,
+// but writes the knob rect back unchanged and never reads that y again,
+// so the knob stays at y0.
 func sliderKnob(value, knobW int) (int, int) {
 	travel := (sliderX1 - knobW) - sliderX0 + 1
 	return sliderX0 + travel*value/100, sliderY0

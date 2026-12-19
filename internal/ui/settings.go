@@ -7,7 +7,7 @@ import (
 	"github.com/Yeti47/open-nations/internal/i18n"
 )
 
-// Sound sliders retain the the original art anchors; slider position maps to
+// Sound sliders retain the original's art anchors; slider position maps to
 // the same 0–100 values stored in an.cfg.
 var SoundTracks = [...]image.Rectangle{
 	image.Rect(352, 334, 566, 374),

@@ -9,7 +9,7 @@ import (
 	"github.com/Yeti47/open-nations/internal/testdata"
 )
 
-// TestSpiralOrder: the jump tables at visit the centre, then ring r from
+// TestSpiralOrder: the original's spiral visits the centre, then ring r from
 // (r,-r) along +y, -x, -y, +x (the start corner twice), then ring r+1
 // from (r+1,-(r+1)).
 func TestSpiralOrder(t *testing.T) {

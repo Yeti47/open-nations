@@ -1,7 +1,7 @@
 package sim
 
 // Unit action text for the info panel: the original and the task
-// describers (vtable slot 4).
+// describers (each task's action text method).
 
 // DV.tdb texts the describers use.
 const (
@@ -90,7 +90,7 @@ func (w *World) topTask(id uint16) (*Task, func() Action) {
 		return c.task, func() Action { return noAction } // base, empty
 	}
 	if a := w.attacks[id]; a != nil {
-		return a.task, func() Action { return noAction } // [deviation] slot 4 not read
+		return a.task, func() Action { return noAction } // [deviation] action text not read
 	}
 	if p := w.patrols[id]; p != nil {
 		return p.task, p.describe
@@ -101,7 +101,7 @@ func (w *World) topTask(id uint16) (*Task, func() Action) {
 	return nil, nil
 }
 
-// describeChild is a child's vtable slot 4.
+// describeChild is a child's action text.
 func (w *World) describeChild(c child) Action {
 	switch c := c.(type) {
 	case *carryTask:

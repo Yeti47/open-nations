@@ -32,8 +32,8 @@ var SelectionFrameColor = func() color.RGBA {
 // pixels on either axis.
 const selectionFrameMin = 5
 
-// SelectionFrame is the left-drag frame draws over the map while the button
-// is down (viewport +0x38; start +0x40/+0x44, current +0x48/+0x4C): a
+// SelectionFrame is the frame a left drag draws over the map while the
+// button is down: a
 // 1-pixel pen through MoveTo(x0,y0) and LineTo (x1,y0), (x1,y1), (x0,y1),
 // (x0,y0), so both corner pixels are on the outline. It returns the
 // outline's four 1-pixel edges (half-open rectangles) and false below the

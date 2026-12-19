@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// destroyAndSettle destroys building id through slot 1 and runs the world
+// destroyAndSettle destroys building id through its zero-HP handler and runs the world
 // until every collapse has finished.
 func destroyAndSettle(t *testing.T, w *World, id uint16) {
 	t.Helper()

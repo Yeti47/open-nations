@@ -72,8 +72,7 @@ func TestSendOutResidentDeactivates037(t *testing.T) {
 	}
 }
 
-// TestGameSendOutKeepsResident037: the game's own send-out (slot 8 with
-// flag 0) of the registered resident leaves the building active.
+// TestGameSendOutKeepsResident037: the game's own send-out (flag 0) of the registered resident leaves the building active.
 func TestGameSendOutKeepsResident037(t *testing.T) {
 	s, tables, odb := researchFixture(t, "SAVEGAME.037")
 	w := NewWorld(s, testTiles(t))

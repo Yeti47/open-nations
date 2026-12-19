@@ -110,7 +110,8 @@ func TestResearchViewFUN0041A420(t *testing.T) {
 	}
 }
 
-// TestHistoryViewRebuildsOnActiveChange covers the original's +0x3C test.
+// TestHistoryViewRebuildsOnActiveChange covers the original's
+// test of the running research.
 func TestHistoryViewRebuildsOnActiveChange(t *testing.T) {
 	builds := 0
 	rows := func() []ListRow { builds++; return nil }

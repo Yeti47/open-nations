@@ -18,13 +18,13 @@ import (
 // (only mode 1 removes it).
 
 const (
-	textQuickSaved = 188 // DV.tdb +0x2F0 "Game is saved"
-	textPaused     = 199 // DV.tdb +0x31C
-	textContinue   = 200 // DV.tdb +0x320
-	textQuickName  = 314 // DV.tdb +0x4E8 ".Quick save."
-	textAutoName   = 313 // DV.tdb +0x4E4 ".Automatic save."
-	textSaveFailed = 234 // DV.tdb +0x3A8, the original's error box
-	textNoName     = 72  // DV.tdb +0x120, the original's empty-name default
+	textQuickSaved = 188 // "Game is saved"
+	textPaused     = 199
+	textContinue   = 200
+	textQuickName  = 314 // ".Quick save."
+	textAutoName   = 313 // ".Automatic save."
+	textSaveFailed = 234 // the original's error box
+	textNoName     = 72  // the original's empty-name default
 	quickSaveSlot  = 1   // SAVEGAME.001
 )
 

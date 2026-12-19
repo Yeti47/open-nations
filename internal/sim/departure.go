@@ -2,9 +2,9 @@ package sim
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// Leaving a building ("Departure of a resident"): the building's vtable
-// slot 7 the original places the unit, slot 8 the original queues the
-// leave task 0x0D whose +0x28 flag reaches slot 7, and the player's
+// Leaving a building ("Departure of a resident"): the building's place-out
+// method puts the unit on the map, its send-out method queues the leave
+// task 0x0D whose +0x28 flag reaches the place-out, and the player's
 // "Send out of building" (panel 9, event 0x3A, handler) is the only
 // caller with the flag set.
 
@@ -42,7 +42,7 @@ func (w *World) depart(b *assets.Entity, unit uint16, at Point, player bool) {
 
 // SendOut is the player's event 0x3A on building b: slot -1 sends every
 // occupant out, any other slot the first occupant of that slot, both
-// through slot 8 with the flag set. Criminals (slot 0x0C) are never sent
+// through the send-out with the flag set. Criminals (slot 0x0C) are never sent
 // out, nor a City founder from a Town hall. It returns the units sent.
 func (w *World) SendOut(building uint16, slot int) int {
 	b := w.entity(building)

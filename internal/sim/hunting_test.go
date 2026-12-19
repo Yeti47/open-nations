@@ -186,14 +186,14 @@ func TestKillAnimal(t *testing.T) {
 	w, _ := huntingWorld(t, "SAVEGAME.000", 1)
 	a := w.entity(animal265)
 	load := a.Load
-	w.slot1(a)
+	w.atZeroHP(a)
 	if !a.Active || a.Resource.Guarded || a.Resource.Task != -1 || a.Anim.Base != animCarcass || a.Load != load {
 		t.Fatalf("carcass %+v", a)
 	}
 	if w.valid(a) {
 		t.Fatal("a carcass is still a valid attack target")
 	}
-	w.slot1(a)
+	w.atZeroHP(a)
 	if a.Active || w.save.Cells[a.Y*w.n()+a.X].Entity == a.ID {
 		t.Fatal("unguarded object not removed")
 	}

@@ -27,7 +27,7 @@ var outroFiles = [...]string{"outro-am.avi", "outro-pi.avi", "outro-sa.avi"}
 // opens the menu at once.
 const introFile = "intro.avi"
 
-// The video item's destination RECT +0x14..+0x20: the frame at
+// The video item's destination rectangle: the frame at
 // (0, 60) of the 640×480 window.
 const (
 	videoScreenW, videoScreenH = 640, 480

@@ -12,9 +12,9 @@ import (
 // BuildingOverview is the type-0x44 event the original builds inline for
 // panel 18 ("Building overview").
 type BuildingOverview struct {
-	Finished int32 // +0x0F: city +0x4C
-	Sites    int32 // +0x13: city +0x50
-	// Entries is the +0x17 array, indexed by .odb +0x124 group, one per
+	Finished int32 // city +0x4C
+	Sites    int32 // city +0x50
+	// Entries is indexed by .odb +0x124 group, one per
 	// kind-1 object of the faction's layer.
 	Entries []ResidentEntry
 }

@@ -13,23 +13,22 @@ import (
 // NoCity is the 0xFF city byte of events 0x35 and 0x46.
 const NoCity = 0xFF
 
-// routeCities is the per-player capacity of event +0x13 (10 bytes).
+// routeCities is the per-player capacity of the event's city list (10 bytes).
 const routeCities = 10
 
 // TradeRoute is event 0x35 (length 0x29), the data of panel 13,
 // built from the first selected unit, a Trader.
 type TradeRoute struct {
-	// Faction is +0x0F: the target city's owner, else the unit's
+	// Faction is the target city's owner, else the unit's
 	// .odb +0xA0.
 	Faction uint8
-	// Target / Home are +0x10 / +0x11: the city ids of the Trader's 0x20
+	// Target / Home are the city ids of the Trader's 0x20
 	// (+0x28 / +0x24), NoCity without.
 	Target, Home uint8
-	// Running is +0x12: a 0x20 is found and is not paused.
+	// Running: a 0x20 is found and is not paused.
 	Running bool
-	// Cities is +0x13 + 10·p: the original's city ids of player p with a
-	// finished market (the unit's owner and players at peace with it),
-	// NoCity-filled.
+	// Cities holds the city ids of player p with a finished market (the
+	// unit's owner and players at peace with it), NoCity-filled.
 	Cities [3][routeCities]uint8
 }
 
@@ -59,7 +58,7 @@ func NewTradeRoute(faction int, running bool, home, target, targetOwner int32, c
 	return ev
 }
 
-// CityNames is the UI's city-name list of faction f (+0x48 + f·0x0C):
+// CityNames is the UI's city-name list of faction f:
 // one (name, id) per founded city, in the order the load and founding
 // post them.
 func CityNames(s *assets.Savegame, f int) []ListRow {
@@ -105,7 +104,7 @@ func (v *TradeRouteView) valid() bool {
 	return v.Home != NoCity && v.Target != NoCity && v.Home != v.Target
 }
 
-// Sync is the draw the original, run on every build and 0x2F refresh:
+// Sync is the original's draw, run on every build and 0x2F refresh:
 // the globals take the event's cities and faction; start/stop are both
 // disabled for an invalid route, else start while not running and stop
 // while running; both lists are rebuilt (scroll offset 0) and select

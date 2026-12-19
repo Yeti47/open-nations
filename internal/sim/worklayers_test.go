@@ -55,7 +55,7 @@ func TestWorkLayersRestore(t *testing.T) {
 }
 
 // TestWorkLayersFollowProduction: the Maggotist on SAVEGAME.031 is one run
-// from completing (event 0x40 at) and starts its next batch (0x2D at) once
+// from completing (event 0x40) and starts its next batch (0x2D) once
 // the inputs are in; deactivation (0x2F) stops and holds.
 func TestWorkLayersFollowProduction(t *testing.T) {
 	w := attackedWorld(t, "SAVEGAME.031")

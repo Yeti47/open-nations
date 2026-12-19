@@ -315,7 +315,7 @@ func TestAIControllerThresholds(t *testing.T) {
 		{1, 2, 0.75, 0.3},
 		{4, 2, 0, 0},
 		{2, 2, 1.0, 0.5},
-		// mov DWORD 0x3E99999A (float32 0.3), fmul QWORD, fstp DWORD.
+		// The 0.3 is a float32 constant, the product is stored as float32.
 		{1, 0, float32(0.75 * (10.0 / 13)), float32(float64(float32(0.3)) * (10.0 / 13))},
 		{2, 1, float32(1.0 * (2.0 / 3)), float32(0.5 * (2.0 / 3))},
 	} {

@@ -428,7 +428,7 @@ func (w *World) gatherable(e *assets.Entity, class int32) bool {
 	return e.Kind == 2 && w.objClass(e) == class && e.Load != e.Resource.Reserved
 }
 
-// spiral visits the cells around c in the order of the jump tables: the
+// spiral visits the cells around c in the original's spiral order: the
 // centre, then ring r from (r,-r) along +y, -x, -y and +x (the start
 // corner twice), until visit returns true or the rings run out. ring is
 // the Chebyshev ring of the cell.

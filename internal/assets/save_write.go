@@ -42,8 +42,8 @@ type PlayerRaw struct {
 	Tail16  [16]byte
 }
 
-// EntityRaw holds the raw the original display record and vtable+8 first-object
-// bytes for an entity so unchanged entities round-trip byte-for-byte.
+// EntityRaw holds an entity's raw display record and first-object bytes as
+// the original wrote them, so unchanged entities round-trip byte-for-byte.
 type EntityRaw struct {
 	DisplayPrefix [108]byte // The original fixed 108 bytes (includes 8-byte)
 	DisplayList   []uint32  // The original +0xB4 list

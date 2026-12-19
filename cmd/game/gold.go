@@ -8,9 +8,9 @@ import (
 	"github.com/Yeti47/open-nations/internal/ui"
 )
 
-// goldCounter is the in-game side panel's gold display (class): target +400
-// (set by the gold event 0x3F), shown +0x194 (both -1 at construction),
-// chest state +0x198 and the "%d" static control +0x18C.
+// goldCounter is the in-game side panel's gold display (class): the target
+// (set by the gold event 0x3F), the shown value (both -1 at construction),
+// the chest state and the "%d" static control.
 type goldCounter struct {
 	target, shown int
 	state         int // 0 none, 1 counting (chest opens), 2 settled (chest closes)
@@ -20,14 +20,14 @@ type goldCounter struct {
 
 func newGoldCounter() goldCounter { return goldCounter{target: -1, shown: -1} }
 
-// chestAnim is the SCHATZKISTE element of the side panel's composite
-// +0x68: the original restarts it at a base frame, the original reads
+// chestAnim is the SCHATZKISTE element of the side panel's composite: the
+// original restarts it at a base frame and reads
 // frame = base + elapsed*rate/1000 under its flags.
 type chestAnim struct {
 	playing bool
 	base    int
-	rate    int // frames per second (+0x10)
-	flags   int // +0x14: 1 ping-pong, 2 play once, 4 reverse (8 callback: unused here)
+	rate    int // frames per second
+	flags   int // 1 ping-pong, 2 play once, 4 reverse (8 callback: unused here)
 	start   time.Time
 }
 

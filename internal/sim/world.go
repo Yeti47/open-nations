@@ -331,7 +331,7 @@ type World struct {
 	WalkFrames func(layer, slot, set, facing int) int
 
 	// Research state (research.go): DV.idb per player id, the object table,
-	// the running 0x2E task per city (+0x14) and the the original cursors.
+	// the running 0x2E task per city (+0x14) and the original's cursors.
 	idb         map[int32]*assets.InfoTable
 	objects     ObjectLookup
 	roles       *assets.ODB // objects as a table, for content-pack roles (roles.go)

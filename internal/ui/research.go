@@ -12,13 +12,13 @@ import (
 // Research is the type-0x12 event the original builds for panel 4 from the
 // selected Laboratory's city (e +0x50).
 type Research struct {
-	// Active is +0x0F: city +0x58, the running research id (-1 = none).
+	// Active is city +0x58, the running research id (-1 = none).
 	Active int32
-	// Percent is +0x13: ftol(progress * 100.0f / cost) of the active entry
+	// Percent is the active entry's progress * 100 / cost, truncated,
 	// in the owner's research table (city +0x84 -> +0x10 ->); 0 when
 	// Active is -1.
 	Percent int32
-	// Library is +0x17: the first entity of city slot 47 (+0x2EC) is a
+	// Library: the first entity of city slot 47 (+0x2EC) is a
 	// finished building (+0xB0 == 2).
 	Library bool
 }
@@ -33,7 +33,6 @@ func NewResearch(s *assets.Savegame, c *assets.CityState, owner *assets.PlayerSt
 	if owner != nil {
 		if e, has := owner.ResearchOf(ev.Active); ev.Active >= 0 && has {
 			if rec, ok := info.At(uint32(ev.Active)); ok && rec.Cost != 0 {
-				// fld f32 +0x34; fmul f32 100.0; fidiv i32 +0x10; __ftol.
 				ev.Percent = int32(float64(e.Progress) * 100.0 / float64(int32(rec.Cost)))
 			}
 		}
@@ -42,9 +41,9 @@ func NewResearch(s *assets.Savegame, c *assets.CityState, owner *assets.PlayerSt
 	return ev
 }
 
-// History is the type-0x37 event builds inline for panel 5.
+// History is the type-0x37 event the original builds inline for panel 5.
 type History struct {
-	Active int32 // +0x0F: city +0x58
+	Active int32 // city +0x58
 }
 
 // NewHistory builds the 0x37 event from the selected Laboratory's city.
@@ -127,7 +126,7 @@ func HistoryRows(p *assets.PlayerState, info *assets.InfoTable) []ListRow {
 	return rows
 }
 
-// ListBox is the the original "LISTBOX" sprite with its the original item
+// ListBox is the original's "LISTBOX" sprite with its item
 // area and the original "RING" scrollbar, in screen coordinates.
 type ListBox struct {
 	X, Y      int // LISTBOX origin: window (1, y) = screen (PanelX+1, y)
@@ -154,11 +153,11 @@ func (l ListBox) Contains(x, y int) bool {
 	return image.Pt(x, y).In(image.Rect(l.X, l.Y, l.X+0xBD, l.Y+l.ItemBot+1))
 }
 
-// Visible is the original's +0x60 row count.
+// Visible is the number of rows shown.
 func (l ListBox) Visible() int { return (l.ItemBot - l.ItemTop + 1) / ListLineHeight }
 
-// RowRect is the the original rectangle of visible row k: x from +0x40 to
-// +0x48-0x12, one line high.
+// RowRect is the original's rectangle of visible row k: the item area
+// less the scrollbar, one line high.
 func (l ListBox) RowRect(k int) image.Rectangle {
 	top := l.Y + l.ItemTop + k*ListLineHeight
 	return image.Rect(l.X+l.ItemLeft, top, l.X+l.ItemRight-0x12+1, top+ListLineHeight)
@@ -251,7 +250,7 @@ type ResearchView struct {
 	// Percent >= 100, and only the start callback clears it.
 	StopDisabled bool
 	built        bool
-	rebuild      bool // +0x40: rebuild the list on the next draw
+	rebuild      bool // rebuild the list on the next draw
 }
 
 // NewResearchView starts a panel-4 instance keeping the selection global.
@@ -322,7 +321,7 @@ func (v *ResearchView) StartEnabled() bool {
 type HistoryView struct {
 	Event  History
 	List   ListState
-	active int32 // +0x3C, -1
+	active int32 // -1 none
 	built  bool
 }
 
@@ -381,7 +380,7 @@ func (r *Renderer) drawList(dst *ebiten.Image, l ListBox, s ListState, hover int
 	r.drawRing(dst, image.Rect(l.X+0x9E, l.Y+0x0C, l.X+0xBC, l.Y+0x45), len(s.Rows), l.Visible(), offset)
 }
 
-// drawRing is the original's vertical slider knob of a the original
+// drawRing is the original's vertical slider knob of a
 // scrollbar with the rectangle (left, top)–(right, bottom): the RING is
 // centred in the width, x = left + ((right − w) − left + 1)/2, and travels
 // (bottom − h) − top + 1 over the offsets 0..count−visible.

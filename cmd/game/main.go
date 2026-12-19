@@ -63,9 +63,9 @@ type game struct {
 	sim             *sim.World
 	player          int
 	buildItems      []ui.BuildItem
-	place           *placement              // the original's mode (viewport +0x70)
-	patrolMode      bool                    // viewport +0x30 (patrol waypoint mode)
-	patrolAdded     int                     // viewport +0x34 (waypoints clicked in this mode)
+	place           *placement              // the placement mode
+	patrolMode      bool                    // patrol waypoint mode
+	patrolAdded     int                     // waypoints clicked in this mode
 	wildLook        map[uint16]wildState    // last drawn display set and frame of resource objects (syncWild)
 	buildLook       map[uint16]buildingLook // last drawn set and stage of buildings (syncBuildings)
 	buildStock      [5]uint32
@@ -105,7 +105,7 @@ type game struct {
 	selection []assets.Entity
 	menu      []ui.MenuEntry
 	panel     ui.PanelID
-	listRow   int // list panel +0x2C row offset (ui.ListGrid)
+	listRow   int // the list's first shown row (ui.ListGrid)
 	gold      goldCounter
 	notice    string
 	// messages is the local player's sink and message list; msgEpoch

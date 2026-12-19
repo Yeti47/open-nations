@@ -9,15 +9,14 @@ import (
 	"github.com/Yeti47/open-nations/internal/gfx"
 )
 
-// MinimapOptions selects fog and the four right-panel minimap overlay toggles
-// (+0x70..+0x73).
+// MinimapOptions selects fog and the four right-panel minimap overlay toggles.
 type MinimapOptions struct {
 	Fog           bool
 	FogView       assets.FogLookup
-	ShowBuildings bool // +0x70, GEBAEUDE (default true)
-	ShowUnits     bool // +0x71, EINHEITEN (default true)
-	ShowResources bool // +0x72, HAENDLER (default false)
-	ShowTerritory bool // +0x73, STADTGEBIETE (default false)
+	ShowBuildings bool // GEBAEUDE (default true)
+	ShowUnits     bool // EINHEITEN (default true)
+	ShowResources bool // HAENDLER (default false)
+	ShowTerritory bool // STADTGEBIETE (default false)
 }
 
 // DefaultMinimapOptions returns the original's initial toggle state.
@@ -85,7 +84,7 @@ func BuildMinimap(s *assets.Savegame, tiles *assets.GlobalTiles, size int, fog b
 	return RenderMinimap(BuildMinimapBase(tiles, size), s, nil, MinimapOptions{Fog: fog})
 }
 
-// Minimap marker colours (+0x58..+0x62, Win32 0x00BBGGRR).
+// Minimap marker colours (Win32 0x00BBGGRR).
 var minimapFactionColor = [3]color.RGBA{
 	{R: 0xFF, G: 0x00, B: 0x00, A: 0xFF}, // 0x0000FF: Amazons (0x04)
 	{R: 0x00, G: 0xB4, B: 0xFF, A: 0xFF}, // 0xFFB400: Pimons (0x08)
@@ -414,7 +413,7 @@ func (z *ZoomSlider) End() { z.dragging = false }
 
 // MinimapViewport returns the four minimap-space corners of the viewport
 // diamond, in top/right/bottom/left order. The original sizes the diamond from
-// the horizontal viewport extent only (its +0x30 half-size is
+// the horizontal viewport extent only (its half-size is
 // viewW/(2*TileStepX*zoom) scaled to the surface, plus the 2-pixel border), so
 // the marker is a perfect square even though the screen viewport is not. The
 // camera cell is shifted by (height-128)/44 rows first.

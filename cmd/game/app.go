@@ -719,7 +719,7 @@ func (a *app) updateMenuInput() error {
 	if st == nil {
 		return nil
 	}
-	// Menu buttons are built with their screen (stamps +0xB4), so the
+	// Menu buttons are built with their screen, so the
 	// animation clock restarts when a screen opens.
 	if st != a.animMenu || st.Screen != a.animScreen {
 		a.animMenu, a.animScreen, a.animStart = st, st.Screen, time.Now()

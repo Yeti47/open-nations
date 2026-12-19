@@ -12,7 +12,7 @@ import (
 
 // TestGroupPanelCallbacks exercises panel 2 (event 0x10): a selection of
 // several units opens it, the icon's left click keeps only that unit, the
-// +0x84 callback drops one.
+// right-release callback drops one.
 func TestGroupPanelCallbacks(t *testing.T) {
 	dir := testdata.EN("Data")
 	path := testdata.EN("Savegames", "SAVEGAME.071")

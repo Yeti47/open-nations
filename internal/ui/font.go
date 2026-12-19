@@ -9,14 +9,14 @@ import (
 	"github.com/Yeti47/open-nations/internal/assets"
 )
 
-// FontRenderer draws the original single-byte DVF glyphs. Tracking,
-// SpaceWidth and Fixed correspond to font-object +0x08/+0x0C/+0x10 in the
-// original's measure and draw routines.
+// FontRenderer draws the original single-byte DVF glyphs. Tracking is the
+// extra space between glyphs, SpaceWidth the width of a blank and Fixed a
+// fixed advance, as the original measures and draws text.
 type FontRenderer struct {
 	font       *assets.Font
 	Tracking   int
 	SpaceWidth int
-	// Fixed is the fixed advance +0x10: unless -1, every glyph and space
+	// Fixed is the fixed advance: unless -1, every glyph and space
 	// advances Tracking + Fixed (dv10pta, sets 7 for the gold counter's
 	// digits).
 	Fixed  int
@@ -24,15 +24,14 @@ type FontRenderer struct {
 }
 
 // NewFontRenderer has the font object's constructor defaults: tracking
-// +0x08 = 1, space width +0x0C = -1 (the width of glyph 'E'), fixed
-// advance +0x10 = -1. Startup overrides only dv7pts2 (tracking 0, space 4)
-// and dv10pta (fixed 7).
+// 1, space width -1 (the width of glyph 'E'), fixed advance -1. Startup
+// overrides only dv7pts2 (tracking 0, space 4) and dv10pta (fixed 7).
 func NewFontRenderer(font *assets.Font) *FontRenderer {
 	return &FontRenderer{font: font, Tracking: 1, SpaceWidth: -1, Fixed: -1, images: make(map[uint32]*ebiten.Image)}
 }
 
 // spaceAdvance is the pen step of a space: SpaceWidth, or with -1 the
-// width of glyph 'E' (reads glyph table +0x114).
+// width of glyph 'E'.
 func (r *FontRenderer) spaceAdvance(e assets.FontGlyph) int {
 	if r.SpaceWidth == -1 {
 		return r.advance(e.Width)
@@ -181,10 +180,9 @@ func (r *FontRenderer) DrawBox(dst *ebiten.Image, text string, x0, y0, x1, y1 in
 }
 
 // DrawField draws a text field's text with its caret. The field keeps its
-// text position from the text alone ("A" when empty): the original / the
-// key handler the original store it in +0x38/+0x3C, and the draw the
-// original appends the caret (" " or "_") at that position, so the blink
-// never moves the text.
+// text position from the text alone ("A" when empty), as the original's
+// key handler stores it, and the draw appends the caret (" " or "_") at
+// that position, so the blink never moves the text.
 func (r *FontRenderer) DrawField(dst *ebiten.Image, text, caret string, x0, y0, x1, y1 int,
 	h Horizontal, v Vertical, c color.Color) {
 	measured := text
@@ -225,7 +223,7 @@ func (r *FontRenderer) alignedOrigin(measured string, x0, y0, x1, y1 int, h Hori
 // the original. Words (split at ' ' and '\n') are added with their trailing
 // space while the measured line fits width; the word that overflows moves to
 // the next line unless it is the line's only word. '\n' ends a line. It also
-// returns the widget's line step (+0x44): the tallest measured line.
+// returns the widget's line step: the tallest measured line.
 func (r *FontRenderer) WrapLines(text string, width int) ([]string, int) {
 	var lines []string
 	step := 0
@@ -266,7 +264,7 @@ func (r *FontRenderer) WrapLines(text string, width int) ([]string, int) {
 	return lines, step
 }
 
-// DrawWrapped draws a the original widget: the lines of WrapLines for the
+// DrawWrapped draws a wrapped-text widget as the original does: the lines of WrapLines for the
 // box width x1-x0+1, left aligned, one line step apart from y0 (the draw
 // method).
 func (r *FontRenderer) DrawWrapped(dst *ebiten.Image, text string, x0, y0, x1 int, c color.Color) {

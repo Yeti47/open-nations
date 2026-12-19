@@ -100,7 +100,7 @@ type AIWaveState struct {
 	Units        []uint32
 }
 
-// cityRef reads a the original city reference: -1, or the city id and the
+// cityRef reads a city reference as the original saves it: -1, or the city id and the
 // owner's player id.
 func (c *byteCursor) cityRef() (city, player int32, err error) {
 	if city, err = c.i32(); err != nil || city == -1 {

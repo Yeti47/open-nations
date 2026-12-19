@@ -13,11 +13,11 @@ import (
 // a Marketplace.
 type Market struct {
 	Buy      bool
-	Table    [9][6]int32 // +0x0F: the city's trade table (+0x4EC)
-	Stock    [11]int32   // +0xE7: the city's stocks (+0x88)
-	Cap      int32       // +0x113: storage (+0x54)
-	Building uint16      // +0x115: the market's id
-	Faction  int         // +0x117: the owner's faction (+0x84 -> +0x10)
+	Table    [9][6]int32 // the city's trade table (+0x4EC)
+	Stock    [11]int32   // the city's stocks (+0x88)
+	Cap      int32       // storage (+0x54)
+	Building uint16      // the market's id
+	Faction  int         // the owner's faction
 }
 
 // NewMarket builds the event from market b of city c owned by faction.
@@ -53,7 +53,7 @@ const (
 	marketKnob       = 21 // RING
 )
 
-// marketTravel is the slider's +0x38 with the RING knob.
+// marketTravel is the slider's travel with the RING knob.
 const marketTravel = (sliderX1 - marketKnob) - sliderX0 + 1
 
 // MarketView is the panel state the original keeps in globals and in the
@@ -63,11 +63,11 @@ type MarketView struct {
 	// outlive the panel.
 	Row      int
 	Building int32
-	// Open: the value labels exist (+0x44), i.e. the row was selected
+	// Open: the value labels exist, i.e. the row was selected
 	// once in this panel instance.
 	Open bool
-	// Range, Value and Pos are the two sliders' +0x3C, +0x40 and knob
-	// position after x0; Label the two value labels.
+	// Range, Value and Pos are the two sliders' range, value and knob
+	// position after x0 (slider +0x3C, +0x40); Label the two value labels.
 	Range [2]int32
 	Value [2]int32
 	Pos   [2]int
@@ -108,7 +108,7 @@ func (v *MarketView) newSlider(k int, max int32) {
 	}
 }
 
-// Sync is the draw the original on a build or 0x2F refresh; price
+// Sync is the original's draw on a build or 0x2F refresh; price
 // is the layer-6 .odb +0xD4 of a resource.
 func (v *MarketView) Sync(ev Market, price func(r int) int32) {
 	_, _, f := ev.columns()

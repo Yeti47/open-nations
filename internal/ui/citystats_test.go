@@ -22,7 +22,7 @@ func TestNewCityStatsFlags(t *testing.T) {
 	if ev != want {
 		t.Fatalf("event = %+v, want %+v", ev, want)
 	}
-	// +0x78 set / a research selected / zero rates all mean "charged".
+	// city +0x78 set / a research selected / zero rates all mean "charged".
 	c.MotivationSpent, c.ActiveResearch = 1, 3
 	if ev := NewCityStats(c, sim.CityFinance(c, 300, false)); !ev.MotivationSpent || !ev.ResearchActive {
 		t.Fatalf("spent/active flags = %v/%v, want true/true", ev.MotivationSpent, ev.ResearchActive)

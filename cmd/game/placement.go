@@ -15,8 +15,8 @@ import (
 
 const slotTownHall = 0x28
 
-// placement is the viewport's +0x60 slot, +0x58/+0x5C hovered cell and
-// map byte 0 (blocked), with the ghost in both tints.
+// placement is the placement mode's slot, hovered cell and map byte 0
+// (blocked), with the ghost in both tints.
 type placement struct {
 	slot          int
 	x, y          int
@@ -52,10 +52,10 @@ func (g *game) refreshBuildItems() {
 
 // startPlacement: any earlier ghost is dropped, the ghost is set 1's
 // animation record (MS0 plus its door and other layers at frame 0,
-// composited by), and the hover check starts over.
+// composited by the original's draw), and the hover check starts over.
 func (g *game) startPlacement(slot int) {
 	g.place = nil
-	g.patrolMode, g.patrolAdded = false, 0 // The original clears viewport +0x30/+0x34
+	g.patrolMode, g.patrolAdded = false, 0 // leaves waypoint mode
 	if g.objectSprites == nil {
 		return
 	}
@@ -219,7 +219,7 @@ func (g *game) updatePlacement() {
 	}
 }
 
-// releasePlacement is the left release with +0x70 set: a clear cell posts
+// releasePlacement is the left release in placement mode: a clear cell posts
 // 0x17 (slot, x, y) or, for the Town hall, 0x13 (x, y, 1) for the first
 // selected unit; either way the mode ends. A blocked cell keeps it.
 func (g *game) releasePlacement() {
@@ -242,7 +242,7 @@ func (g *game) releasePlacement() {
 	g.refreshBuildItems()
 }
 
-// cancelPlacement is the right release with +0x70 set.
+// cancelPlacement is the right release in placement mode.
 func (g *game) cancelPlacement() {
 	g.place = nil
 }

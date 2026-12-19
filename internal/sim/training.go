@@ -42,7 +42,7 @@ type trainingQueue struct {
 // TrainingState is the read-only view of a building's queue for the UI.
 type TrainingState struct {
 	Slots    []int32 // queued unit slots, head first
-	Progress int     // vtable slot 6, percent
+	Progress int     // progress, percent
 }
 
 // Training returns building's queue, if it has one.
@@ -58,7 +58,7 @@ func (w *World) Training(building uint16) (TrainingState, bool) {
 	return st, true
 }
 
-// percent is vtable slot 6: +0x34*100/+0x38, at least 1 once started, 0
+// percent is the queue's progress: +0x34*100/+0x38, at least 1 once started, 0
 // without a head order or target.
 func (q *trainingQueue) percent() int {
 	if len(q.orders) == 0 || q.target == 0 {
@@ -335,7 +335,7 @@ func (q *trainingQueue) run() int {
 	return trainingRun
 }
 
-// complete is vtable slot 5: the first occupant becomes the trained unit
+// complete is the queue's completion step: the first occupant becomes the trained unit
 // and leaves the building; message 0x0D goes to the trainee's owner at
 // the School's cell. Event 0x40 stops the work layers.
 func (q *trainingQueue) complete(b *assets.Entity, h *constructionOrder) {

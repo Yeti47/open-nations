@@ -170,7 +170,7 @@ func walkBodies(b []byte, off int, kinds []uint8, rel *Relations, clusters *[5][
 		// +0x2A/+0x2E: display object +0xB8/+0xBC, subtracted with the
 		// dv.od hotspot when the original places the sprite.
 		r.originX, r.originY = int(int32(u32At(b, start+0x2A))), int(int32(u32At(b, start+0x2E)))
-		// vtable+8: 57-byte base, then the kind's tail.
+		// First object: 57-byte base, then the kind's tail.
 		base := c.off
 		if err := c.skip(57); err != nil {
 			return nil, err
@@ -197,7 +197,7 @@ func walkBodies(b []byte, off int, kinds []uint8, rel *Relations, clusters *[5][
 				Reserved: int32(u32At(b, t+11)),
 			}
 		case 0, 1:
-			// The original(+0x4C) owner player, the original(+0x50) city.
+			// +0x4C owner player, +0x50 city.
 			if r.owner, err = c.i32(); err != nil {
 				return nil, err
 			}

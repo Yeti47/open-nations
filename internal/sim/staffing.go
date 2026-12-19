@@ -218,7 +218,7 @@ func (w *World) createResident(p *assets.PlayerState, c *assets.CityState, build
 	}
 }
 
-// sendOut is the building's vtable slot 8 with flag 0, as every
+// sendOut is the building's send-out method with flag 0, as every
 // game-side caller passes it: drop the unit from the occupant list and
 // queue its type-0x0D task.
 func (w *World) sendOut(unit, building uint16) { w.sendOutFlag(unit, building, false) }
@@ -292,7 +292,7 @@ func (w *World) runLeave(t *leaveTask) int {
 	return 0
 }
 
-// place is the building's vtable slot 7 as far as decoded: the unit
+// place is the building's place-out method as far as decoded: the unit
 // stands on the cell and becomes a drawn, movable unit.
 func (w *World) place(id uint16, at Point, z int) {
 	ui, ok := w.entityIndex(id)

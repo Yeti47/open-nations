@@ -11,7 +11,7 @@ func captureMessages(w *World) *[]Message {
 
 // TestDefeatMessage045: AI player 0 losing its last city on SAVEGAME.045
 // posts 0x17 + 0 (no cell) to the human player only; the AI's own 0x15
-// has no sink (+0x22C is 0 for AI players).
+// has no sink (AI players have none).
 func TestDefeatMessage045(t *testing.T) {
 	w := attackedWorld(t, "SAVEGAME.045")
 	got := captureMessages(w)

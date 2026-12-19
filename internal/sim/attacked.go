@@ -6,7 +6,7 @@ import "github.com/Yeti47/open-nations/internal/assets"
 // Priests) and the flee 0x26 (flee.go). No rand() is drawn.
 
 const (
-	// rallyRadius is the original's the original disc radius.
+	// rallyRadius is the original's disc radius.
 	rallyRadius = 12
 	// defendDelay and healDelay are the creators' the original delays.
 	defendDelay = 1

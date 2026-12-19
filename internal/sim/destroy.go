@@ -2,9 +2,9 @@ package sim
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// Building destruction: the building vtable's slot 1 the original runs
-// twice. The first call makes the collapse task 0x25, which sends the
-// occupants out and counts down the collapse; its end calls slot 1 again,
+// Building destruction: the building's zero-HP handler, which the
+// original runs twice. The first call makes the collapse task 0x25, which sends the
+// occupants out and counts down the collapse; its end calls the handler again,
 // which removes the building and leaves Debris piles worth its stone.
 
 const (
@@ -39,7 +39,7 @@ type collapseTask struct {
 	leaving  []uint16
 }
 
-// destroyBuilding is the building vtable's slot 1.
+// destroyBuilding is the building's zero-HP handler.
 func (w *World) destroyBuilding(id uint16) {
 	b := w.entity(id)
 	if b == nil {
@@ -89,7 +89,7 @@ func (w *World) destroyBuilding(id uint16) {
 		w.OnSound(id, collapseSound)
 	}
 	t := &Task{ID: w.nextTaskID(), Type: TaskCollapse}
-	// every occupant is filed and sent out (slot 8, flag 0).
+	// every occupant is filed and sent out (send-out, flag 0).
 	for {
 		b = w.entity(id)
 		if b == nil || len(b.Occupants) == 0 {

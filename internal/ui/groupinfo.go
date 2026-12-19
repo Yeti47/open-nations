@@ -12,9 +12,8 @@ import (
 // Group information panel 2: event 0x10 (command 0 with a selection
 // count other than one), drawn by the original.
 
-// GroupMember is one slot of the event: the entity id (+0x0F + 2i), its HP
-// (+0x27 + 2i, a u16 copy of entity +0x44) and its experience level
-// (+0x3F + i, entity +0x80).
+// GroupMember is one slot of the event: the entity id, its HP (a u16 copy
+// of entity +0x44) and its experience level (entity +0x80).
 type GroupMember struct {
 	ID    uint16
 	HP    uint16
@@ -83,7 +82,7 @@ func (r *Renderer) drawGroupInfo(dst *ebiten.Image, ev GroupInfo, v View) {
 		}
 		rc := GroupIconRect(i)
 		r.icon(dst, v, obj.Layer, obj.Slot, rc.Min.X, rc.Min.Y, false)
-		// HP: centred, bottom aligned in (x+0x23, y)..(x+0x41, y+0x2D),
+		// HP: centred, bottom aligned in (x+35, y)..(x+65, y+45),
 		// coloured as panel 0 does.
 		r.small.DrawBox(dst, fmt.Sprintf("%d", m.HP), rc.Min.X+0x23, rc.Min.Y, rc.Min.X+0x41, rc.Min.Y+0x2D,
 			AlignCenter, AlignBottom, colorRef(unitHPColour(int32(m.HP), obj.MaxHP)))

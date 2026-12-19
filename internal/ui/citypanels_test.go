@@ -87,7 +87,7 @@ func TestNewMotivationFUN00456C10(t *testing.T) {
 		t.Fatalf("food = %v / %v", ev.FoodConsumption, ev.FoodProduction)
 	}
 	// Five fulfillable wishes: the fifth lands in the first "needs
-	// residents" byte (+0x27), the first group's fill is skipped, and the
+	// residents" byte, the first group's fill is skipped, and the
 	// empty second group's 0xFF fill then erases the fifth.
 	c.Wishes = []uint32{1, 2, 3, 4, 5}
 	ev = NewMotivation(c, objects, 1)
@@ -95,7 +95,7 @@ func TestNewMotivationFUN00456C10(t *testing.T) {
 		t.Fatalf("overflow wishes = %v, want %v", ev.Wishes, want)
 	}
 	// A later fifth fulfillable wish overwrites the second group's first
-	// entry (51) at +0x27, and the second group's fill starts after it.
+	// entry (51), and the second group's fill starts after it.
 	c.Wishes = []uint32{1, 2, 3, 4, 51, 5}
 	ev = NewMotivation(c, objects, 1)
 	if want := [8]uint8{1, 2, 3, 4, 5, 0xFF, 0xFF, 0xFF}; ev.Wishes != want {

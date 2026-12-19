@@ -159,7 +159,7 @@ type SaveSlot struct {
 	Exists bool
 }
 
-// MenuConfirmAction distinguishes the the original confirmation prompts.
+// MenuConfirmAction distinguishes the original's confirmation prompts.
 type MenuConfirmAction int
 
 const (
@@ -271,7 +271,7 @@ type MenuLabel struct {
 	FontSize int
 	Align    Horizontal
 	Color    color.RGBA
-	// Wrap draws a the original wrapped-text widget instead: WrapLines for
+	// Wrap draws a wrapped-text widget instead: WrapLines for
 	// the rect's width, left aligned from its top-left corner.
 	Wrap bool
 }
@@ -378,8 +378,8 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 				}
 			}
 			// Every multi-frame button loops, hovered or not: the menu pump
-			// steps +0xAC from 0 whenever GetTickCount is more than 50 ms
-			// past +0xB4, and the draw the original shows +0xAC.
+			// steps the button's frame whenever 50 ms have passed since the
+			// screen was built, and the draw shows that frame.
 			frame := int(st.AnimSec*1000/menuAnimStepMS) % frameCount
 			out.Sprites = append(out.Sprites, MenuSprite{Name: rb.sprite, Frame: frame, X: rb.sx, Y: rb.sy})
 			if st.HoverButton == rb.id {

@@ -286,7 +286,7 @@ func (w *World) placeSite(p *assets.PlayerState, c *assets.CityState, at [3]int,
 	return id, true
 }
 
-// placementFlags: the the original flags of the cells (x - w + 1.. x, y -
+// placementFlags: the original's flags of the cells (x - w + 1.. x, y -
 // h + 1.. y) (the inner box), 0x40 when the heights of the ring around
 // them span more than 64, masked; with none, mask 0x800 and a region:
 // 0x800 unless the region owns the four corner half-cells; mask 0x1000:

@@ -2,12 +2,12 @@ package sim
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// City destruction ("City destruction"): a Town hall's removal calls its
-// city's vtable slot 0. The city's units move to the owner's nearest
+// City destruction ("City destruction"): a Town hall's removal runs its
+// city's destructor. The city's units move to the owner's nearest
 // other city with a Town hall or die, its buildings collapse, and a
 // player without a city left is out.
 
-// destroyCity is the city vtable's slot 0. Message 0x15
+// destroyCity is the city's destructor. Message 0x15
 // goes to the owner at the city cell. The view events
 // 0x4C and 0x41 are posted (citylist.go).
 // [deviation] The reference count +0x38 is not tracked, so the city stays in
@@ -53,7 +53,7 @@ func (w *World) destroyCity(p *assets.PlayerState, c *assets.CityState) {
 			case !u.Active:
 				pop(slot)
 			default:
-				w.slot1(u) // The original unlinks it
+				w.atZeroHP(u) // The original unlinks it
 				if l := c.Slot(slot); len(l) != 0 && l[0] == uint32(id) {
 					pop(slot) // a unit of another owner
 				}
@@ -77,7 +77,7 @@ func (w *World) destroyCity(p *assets.PlayerState, c *assets.CityState) {
 			}
 		}
 	}
-	// 6. Buildings: an active one collapses (slot 1, first call) and is
+	// 6. Buildings: an active one collapses (zero-HP handler, first call) and is
 	// unlinked on the next pass; an inactive one is unlinked.
 	for _, slot := range storedSlots(c) {
 		if obj, ok := w.objectAtSlot(layer, slot); !ok || obj.Kind != 1 {

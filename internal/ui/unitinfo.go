@@ -14,20 +14,20 @@ import (
 // UnitInfo is the type-0x0E event, with the strings the original looks up
 // already resolved.
 type UnitInfo struct {
-	ID    uint16 // +0x0F
-	HP    int32  // +0x11
-	Level uint8  // +0x13: experience level 0..3 ([level])
-	Flags uint8  // +0x14: bit 0 no city (or inside a building), bit 1 ten cities
-	// Cargo is +0x15, -1 when the unit carries nothing; Amount is +0x16.
+	ID    uint16
+	HP    int32
+	Level uint8 // experience level 0..3 ([level])
+	Flags uint8 // bit 0 no city (or inside a building), bit 1 ten cities
+	// Cargo is -1 when the unit carries nothing.
 	Cargo  int32
 	Amount int32
-	// City is the name of city +0x17, "" without a city.
+	// City is the name of the unit's city, "" without a city.
 	City string
-	// Text is +0x19, the action text.
+	// Text is the action text.
 	Text string
 }
 
-// Unit info flags (+0x14).
+// Unit info flags.
 const (
 	UnitNoCity    = 1
 	UnitMaxCities = 2

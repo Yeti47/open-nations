@@ -185,8 +185,8 @@ func (w *World) step(q *constructionQueue, b *buildTask) int {
 }
 
 // addHP is the capped +0x44 update every HP change repeats.
-// Builders only add, so HP < 1 (vtable slot 1) is not reached here; hits
-// destroy through World.slot1 → destroyBuilding (destroy.go).
+// Builders only add, so HP < 1 (the zero-HP handler) is not reached here;
+// hits destroy through World.atZeroHP → destroyBuilding (destroy.go).
 func addHP(b *assets.Entity, obj assets.ODBObject, n int32) {
 	if b.HP += n; b.HP > obj.MaxHP {
 		b.HP = obj.MaxHP
@@ -196,7 +196,7 @@ func addHP(b *assets.Entity, obj assets.ODBObject, n int32) {
 	}
 }
 
-// completeOrder is the queue's vtable slot 5 plus the pop: the queue marks
+// completeOrder is the queue's completion step plus the pop: the queue marks
 // itself dead and leaves building +0x30, adds one more step of HP, finishes
 // the building and posts message 0x01 to its owner at its cell.
 func (w *World) completeOrder(q *constructionQueue, site *assets.Entity, obj assets.ODBObject) {

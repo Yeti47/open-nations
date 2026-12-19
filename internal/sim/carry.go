@@ -405,7 +405,7 @@ func (w *World) topType(unit uint16) int32 {
 // state 0 and units are listed in the occupants (+0x58); then the unit is
 // hidden and the door closes. The entry-queue head is dropped, and a
 // carrier that did not become an occupant hands over its cargo and is sent
-// out (slot 8). The & 4 resident and a Transporter at a & 8 building start
+// out (send-out). The & 4 resident and a Transporter at a & 8 building start
 // the spawner 0x22 (spawner.go). A resident starting its building posts
 // message 0x0A. A ranged unit entering an out-post starts its tower fire
 // 0x1C (tower.go).
@@ -444,7 +444,7 @@ func (w *World) goInside(unit, building uint16) {
 	}
 	w.Transfer(carry.job, building)
 	if b.BuildingState == assets.BuildingConstructing {
-		// The original -> slot 7 with the unit's own cell: the original's
+		// The original's place-out with the unit's own cell: the original's
 		// construction branch clears +0x6C and only unparks the task.
 		if carry.task != nil {
 			carry.task.Override = 0
@@ -596,7 +596,7 @@ func (w *World) StartCarry(unit uint16, source, dest, ref int32) bool {
 // A running task is marked dead (+0x18) and replaced; a unit leaving a
 // building (task 0x0D) gets the new task parked under the leave (+0x04 =
 // 5, leave +0x20); a unit inside a building gets it parked and is sent out
-// (carrier slot 8). The unit's +0x78 is reset to 0 (only the type-3 idle
+// (the carrier's send-out). The unit's +0x78 is reset to 0 (only the type-3 idle
 // dispatch sets it to -1).
 // [deviation] A retired parked task also gets +0x04 = 0 so the port's run
 // loop deletes it; the original leaves it to the leave task.

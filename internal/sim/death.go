@@ -2,8 +2,8 @@ package sim
 
 import "github.com/Yeti47/open-nations/internal/assets"
 
-// killUnit is a unit's death: the unit vtable's slot 1, the
-// original, reached when a hit takes its HP to 0.
+// killUnit is a unit's death: its zero-HP handler, reached when a hit
+// takes its HP to 0.
 //
 //  1. The workplace forgets it.
 //  2. It leaves its container's occupant list.

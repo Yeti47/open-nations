@@ -60,7 +60,7 @@ const (
 	MsgAnimalsEat       = 0x51
 )
 
-// hasSink reports whether p has a message sink +0x22C: only the local
+// hasSink reports whether p has a message sink: only the local
 // human player (+0x260 == 0) gets one.
 func (w *World) hasSink(p *assets.PlayerState) bool {
 	return p != nil && !p.AI && w.OnMessage != nil

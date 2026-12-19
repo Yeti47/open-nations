@@ -86,7 +86,6 @@ func cityFinance(roles *assets.ODB, c *assets.CityState, gold int32, bankFinishe
 			paidMotivation = m
 		}
 	}
-	// fild (income - +0x498); fld +0x74; fmul 4.0; fsubp; fisub +0x4A0; __ftol.
 	delta := float64(income-paidMotivation) - float64(float64(c.ResearchAccrued)*researchAccruedCost) - // no FMA
 		float64(c.StandingCharges)
 	f.GoldDelta = int32(delta) // __ftol truncates toward zero
