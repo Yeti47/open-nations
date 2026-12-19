@@ -33,6 +33,7 @@ import (
 	"github.com/Yeti47/open-nations/internal/pack"
 	"github.com/Yeti47/open-nations/internal/sim"
 	"github.com/Yeti47/open-nations/internal/ui"
+	"github.com/Yeti47/open-nations/internal/version"
 )
 
 type game struct {
@@ -259,7 +260,12 @@ func main() {
 	packsFlag := flag.String("packs", "", "content packs for this run, in order: a,b or off; default: the stored list")
 	packsDirFlag := flag.String("packsdir", "", "content pack folder (default: <user data dir>/open-nations/Packs)")
 	enhanceFlag := flag.String("enhance", "", "opt-in enhancements for this run: wide, upscale, scale=0..3, off; default: the stored choice")
+	versionFlag := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *versionFlag {
+		fmt.Println("open-nations", version.String())
+		return
+	}
 	settings, settingsPath := readGameSettings(*settingsFile)
 	portPath := portSettingsPath(settingsPath)
 	var install assets.Install

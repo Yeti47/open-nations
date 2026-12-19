@@ -1,0 +1,117 @@
+# Builds Open Nations for Linux, Windows and macOS and publishes a GitHub
+# release when a version tag (v1.2.3, v1.2.3-beta.1) is pushed. A tag with a
+# "-" makes a pre-release. The release is created as a draft and published
+# once every platform's archive and SHA256SUMS are attached. The lobby
+# server also goes to ghcr.io/yeti47/open-nations-lobby (linux/amd64 and
+# arm64), tagged 1.2.3 and 1.2; "latest" only for releases, not pre-releases.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  linux-windows:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build
+        run: |
+          for target in linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
+            bash .github/scripts/package.sh "${target%/*}" "${target#*/}"
+          done
+          build/open-nations-${TAG}-linux-amd64/open-nations -version
+      - name: Create the draft release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            pre=()
+            [[ "$TAG" == *-* ]] && pre=(--prerelease)
+            gh release create "$TAG" dist/* --draft --verify-tag \
+              --title "Open Nations $TAG" --generate-notes "${pre[@]}"
+          fi
+
+  lobby-image:
+    needs: linux-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/yeti47/open-nations-lobby
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=Open Nations lobby server
+            org.opencontainers.image.description=Multiplayer relay server for Open Nations
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: cmd/lobby/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ github.ref_name }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  macos:
+    needs: linux-windows
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: |
+          bash .github/scripts/package.sh darwin universal
+          build/open-nations-${TAG}-darwin-universal/open-nations -version
+      - name: Upload
+        run: gh release upload "$TAG" dist/* --clobber
+
+  publish:
+    needs: macos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checksums and publish
+        run: |
+          mkdir assets
+          gh release download "$TAG" --dir assets --pattern "open-nations-*"
+          (cd assets && sha256sum open-nations-* > SHA256SUMS)
+          gh release upload "$TAG" assets/SHA256SUMS --clobber
+          gh release edit "$TAG" --draft=false

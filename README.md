@@ -34,6 +34,18 @@ belong to their owners. See [LEGAL.md](LEGAL.md).
   buildings, weapons and research, with your own PNG art and WAV sounds) and
   deterministic Starlark scripts. See [docs/modding](docs/modding).
 
+## Download
+
+Ready-built programs for Windows, Linux and macOS are on the
+[releases page](https://github.com/Yeti47/open-nations/releases). Each
+archive holds the game (`open-nations`), the multiplayer server
+(`open-nations-lobby`) and the licence files; `SHA256SUMS` lists the
+archives' checksums. `open-nations -version` prints the version.
+
+The programs are not signed. Windows SmartScreen may warn on the first
+start (*More info > Run anyway*). On macOS, remove the download quarantine
+once with `xattr -dr com.apple.quarantine <unpacked folder>`.
+
 ## Getting the game files
 
 1. Buy and install *Alien Nations* from
@@ -61,7 +73,8 @@ this, and `-setup` opens the game folder window first.
 
 Requires Go 1.26 or newer. On Linux, Ebitengine needs the usual X11/OpenGL
 and ALSA development headers (for example `libx11-dev libxrandr-dev
-libxcursor-dev libxinerama-dev libxi-dev libgl1-mesa-dev libasound2-dev`).
+libxcursor-dev libxinerama-dev libxi-dev libgl1-mesa-dev libasound2-dev`),
+unless you build with `CGO_ENABLED=0` as the release builds do.
 
 ```sh
 go run ./cmd/game                              # main menu
@@ -94,9 +107,12 @@ See [docs/modding/enhancements.md](docs/modding/enhancements.md).
 
 ### Multiplayer
 
-One player runs the relay server; it needs no game data:
+One player runs the relay server; it needs no game data. Use the release's
+`open-nations-lobby`, the container image or the source:
 
 ```sh
+OPEN_NATIONS_SECRET=choose-a-secret open-nations-lobby -listen :7480
+docker run -d -p 7480:7480 -e OPEN_NATIONS_SECRET=choose-a-secret ghcr.io/yeti47/open-nations-lobby
 OPEN_NATIONS_SECRET=choose-a-secret go run ./cmd/lobby -listen :7480
 ```
 

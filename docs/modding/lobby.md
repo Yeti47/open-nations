@@ -16,6 +16,27 @@ OPEN_NATIONS_SECRET=choose-a-secret go run ./cmd/lobby -listen :7480
 go run ./cmd/lobby -listen :7480 -tls-cert cert.pem -tls-key key.pem -secret-file /etc/open-nations/secret
 ```
 
+### Container image
+
+Every release also publishes the server as
+`ghcr.io/yeti47/open-nations-lobby` (linux/amd64 and linux/arm64; tags
+`1.2.3`, `1.2` and `latest`). It runs as an unprivileged user and listens on
+port 7480:
+
+```sh
+docker run -d --name open-nations-lobby -p 7480:7480 \
+    -e OPEN_NATIONS_SECRET=choose-a-secret ghcr.io/yeti47/open-nations-lobby
+
+# the secret from a file instead of the environment
+docker run -d -p 7480:7480 -v /etc/open-nations/secret:/run/secret:ro \
+    ghcr.io/yeti47/open-nations-lobby -secret-file /run/secret
+```
+
+Arguments after the image name are passed to the server. Behind a reverse
+proxy add `-trust-proxy`.
+
+### Flags
+
 | Flag | Default | |
 |---|---|---|
 | `-listen` | `:7480` | address to listen on |

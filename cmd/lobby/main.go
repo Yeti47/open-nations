@@ -22,6 +22,7 @@ import (
 
 	"github.com/Yeti47/open-nations/internal/lobby"
 	"github.com/Yeti47/open-nations/internal/netproto"
+	"github.com/Yeti47/open-nations/internal/version"
 )
 
 func main() {
@@ -33,7 +34,12 @@ func main() {
 	maxLobbies := flag.Int("max-lobbies", 64, "most lobbies at once")
 	maxConns := flag.Int("max-conns", 256, "most connections at once")
 	grace := flag.Duration("grace", netproto.Grace*time.Second, "how long a dropped player may rejoin before the AI takes over")
+	versionFlag := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *versionFlag {
+		fmt.Println("open-nations-lobby", version.String())
+		return
+	}
 
 	secret, err := readSecret(*secretFile)
 	if err != nil {
