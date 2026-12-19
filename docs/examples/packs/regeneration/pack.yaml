@@ -1,0 +1,11 @@
+# Example content pack with a sim script (docs/modding/sim-scripts.md),
+# port-authored. Wounded units slowly heal themselves when they are out of
+# battle, so a hurt unit is not lost for good before the Priests arrive.
+# Buildings do not regenerate. Run:
+#   go run ./cmd/game -packsdir docs/examples/packs -packs regeneration
+id: regeneration
+name: Regeneration
+version: 1.0.0
+format: 1
+authors: [Open Nations]
+description: Units out of battle regain 1 HP every 15 seconds. Buildings do not.

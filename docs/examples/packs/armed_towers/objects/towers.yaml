@@ -1,0 +1,12 @@
+# Every nation's Look-out tower carries the tower bow. Measured in the
+# simulation: one tower kills a wave of eight Hunters and keeps about three
+# quarters of its hit points (Hunters hardly hurt buildings); four Archers
+# lose to it, eight sometimes win. Hunter waves stop at the towers; an army
+# can still take them.
+override:
+  amazons.look_out_tower: &tower
+    weapon: armed_towers.tower_bow
+    max_hp: 800
+    costs: {wood: 6, stone: 6}
+  pimmons.look_out_tower: *tower
+  sajiki.look_out_tower: *tower

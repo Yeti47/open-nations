@@ -212,6 +212,14 @@ func TestExamplePackLoads(t *testing.T) {
 		if w := r.WDB.Weapon(3); w.DamageMin != 30 || w.Range != 7 {
 			t.Errorf("%s: battle bow %+v", lang, w)
 		}
+		// armed_towers: every Look-out tower carries the tower bow.
+		for layer := 0; layer <= 2; layer++ {
+			o, _ := r.ODB.At(layer, 60)
+			w := r.WDB.Weapon(o.Weapon)
+			if w == nil || !w.Custom || w.Role != 3 || w.DamageMin != 10 || w.Reload != 35 || o.MaxHP != 800 {
+				t.Errorf("%s: Look-out tower %d: weapon %+v, hp %d", lang, layer, w, o.MaxHP)
+			}
+		}
 	}
 	// Text is not in the digest: both languages agree.
 	if en, de := digests["en"], digests["de"]; en != "" && de != "" && en != de {

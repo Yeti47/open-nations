@@ -260,7 +260,9 @@ func TestDecoderRefusals(t *testing.T) {
 		{"float", "objects/o.yaml", "override:\n  amazons.archer: {max_hp: 1.5}\n", []string{"expected an integer"}},
 		{"range", "objects/o.yaml", "override:\n  amazons.archer:\n    sight: 99\n", []string{"o.yaml:3", "sight 99 is outside 0..32"}},
 		{"unknown object", "objects/o.yaml", "override:\n  amazons.dragon: {max_hp: 3}\n", []string{"o.yaml:2", `unknown object "amazons.dragon"`}},
-		{"kind field", "objects/o.yaml", "override:\n  amazons.barracks: {weapon: none}\n", []string{"weapon is not a field of a building"}},
+		{"kind field", "objects/o.yaml", "override:\n  amazons.barracks: {step_cost: [3, 3, 3, 3]}\n", []string{"step_cost is not a field of a building"}},
+		{"melee building weapon", "objects/o.yaml", "override:\n  amazons.barracks: {weapon: weapon.short_sword}\n", []string{"o.yaml:2", "a building's weapon must be ranged"}},
+		{"heal building weapon", "objects/o.yaml", "override:\n  amazons.barracks: {weapon: weapon.heal}\n", []string{"a building's weapon must be ranged"}},
 		{"producer faction", "objects/o.yaml", "override:\n  amazons.archer: {producer: pimmons.barracks}\n", []string{"not a building of the same faction"}},
 		{"research faction", "objects/o.yaml", "override:\n  amazons.archer: {research: research.sajiki.harak}\n", []string{"not of the object's faction"}},
 		{"door inside", "objects/o.yaml", "override:\n  amazons.barracks: {door: [-1, 0]}\n", []string{"inside the 2x2 footprint"}},
@@ -618,4 +620,21 @@ func TestNamedSounds(t *testing.T) {
 	writePack(t, bad, "n", "", map[string]string{"sound/sounds.yaml": "named:\n  Horn: sound/b.wav\n  x: sound/missing.wav\n", "sound/b.wav": wav})
 	_, err := applyIDs(t, bad, "n")
 	wantErr(t, err, "sound name", "missing.wav")
+}
+
+// TestBuildingWeapon: a building takes a ranged weapon, and the digest
+// changes with it.
+func TestBuildingWeapon(t *testing.T) {
+	root := t.TempDir()
+	writePack(t, root, "towers", "", map[string]string{
+		"objects/o.yaml": "override:\n  amazons.barracks: {weapon: weapon.battle_bow}\n",
+	})
+	r := mustApply(t, root, "towers")
+	o, ok := r.Tables.ODB.At(0, 39)
+	if !ok {
+		t.Fatal("no Barracks")
+	}
+	if o.Weapon != 3 || r.Digest == "" {
+		t.Fatalf("Barracks weapon %d, digest %q", o.Weapon, r.Digest)
+	}
 }

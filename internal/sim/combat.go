@@ -41,7 +41,10 @@ type combatState struct {
 }
 
 // SetWeapons gives the world dv.wdb (the weapon table).
-func (w *World) SetWeapons(t *assets.WDB) { w.weapons = t }
+func (w *World) SetWeapons(t *assets.WDB) {
+	w.weapons = t
+	w.armCheck = true // [enhancement] content_packs: a pack may arm buildings
+}
 
 func (w *World) combatOf(id uint16) *combatState {
 	c := w.combat[id]
@@ -405,9 +408,12 @@ func (s *shotStep) run() int {
 	u := w.entity(s.unit)
 	mu := w.units[s.unit]
 	wp := w.weaponOf(u)
-	if u == nil || wp == nil || mu == nil && u.Unit.Target == -1 {
+	if u == nil || wp == nil || mu == nil && u.Unit.Target == -1 && u.Kind != 1 {
 		s.success = true
 		return 0
+	}
+	if u.Kind == 1 {
+		return s.buildingShot(u, t, wp) // [enhancement] content_packs
 	}
 	// A shooter inside a building (the tower shot 0x1B) is off the map:
 	// the port keeps no mover for it, so its facing and step cost come

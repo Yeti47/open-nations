@@ -115,6 +115,7 @@ func Apply(base Tables, packs []*Pack, lang string) (*Result, error) {
 	out := base
 	out.ODB = applyObjects(base, m, &errs)
 	out.WDB = applyWeapons(base, m, &errs)
+	checkBuildingWeapons(out, m, &errs)
 	out.IDB = applyResearch(base, m, &errs)
 	errs = append(errs, l.late...)
 	out.Labels, out.Mentor = applyText(base, m, &errs)
@@ -414,6 +415,25 @@ func applyObjects(base Tables, m *overlays, errs *Errors) *assets.ODB {
 		}
 	}
 	return assets.NewODB(records)
+}
+
+// checkBuildingWeapons: a building's weapon must be ranged (a range and a
+// projectile, class ranged), checked on the merged tables.
+func checkBuildingWeapons(t Tables, m *overlays, errs *Errors) {
+	for _, k := range sortedKeys2(m.objects) {
+		s, ok := m.objects[k].fields["weapon"]
+		if !ok || len(s.v) == 0 || s.v[0] == -1 {
+			continue
+		}
+		o, ok := t.ODB.At(k[0], k[1])
+		if !ok || o.Kind != kindBuilding {
+			continue
+		}
+		w := t.WDB.Weapon(int32(s.v[0]))
+		if w == nil || w.Class != assets.WeaponRanged || w.Range <= 0 || w.Projectile == -1 {
+			errs.add(s.at, "a building's weapon must be ranged (a range and a projectile): %s", WeaponID(int32(s.v[0])))
+		}
+	}
 }
 
 // applyWeapons validates and writes the merged weapon settings.

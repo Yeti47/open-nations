@@ -90,3 +90,60 @@ func (g *game) mapSound(sound int, x, y, height float64) bool {
 	g.audio.effectAt(sound, 1/(1+distance))
 	return true
 }
+
+// buildingShot plays an armed building's shot (content packs, building
+// weapons): the sound of a unit that carries the same weapon, at the
+// building.
+//
+// [enhancement] content_packs: building weapons.
+func (g *game) buildingShot(building uint16, weapon int32) {
+	if g.audio == nil {
+		return
+	}
+	e, ok := g.save.EntityByID(building)
+	if !ok {
+		return
+	}
+	if s := g.weaponSound(e.Layer, weapon); s > 0 {
+		g.entitySound(building, s)
+	}
+}
+
+// weaponSound is the sound of the first unit object whose weapon is
+// weapon (the faction's own first), else of one whose weapon has the same
+// role; 0 for none.
+func (g *game) weaponSound(layer int, weapon int32) int {
+	if g.odb == nil {
+		return 0
+	}
+	if g.weaponSounds == nil {
+		g.weaponSounds = map[[2]int32]int{}
+	}
+	key := [2]int32{int32(layer), weapon}
+	if s, ok := g.weaponSounds[key]; ok {
+		return s
+	}
+	role := weapon
+	if g.weapons != nil {
+		if w := g.weapons.Weapon(weapon); w != nil {
+			role = w.BehavesAs()
+		}
+	}
+	objs := g.odb.Objects()
+	pick := func(match func(int32) bool) int {
+		for _, own := range []bool{true, false} {
+			for _, o := range objs {
+				if o.Kind == 0 && o.Variant > 0 && (o.Layer == layer) == own && match(o.Weapon) {
+					return o.Variant
+				}
+			}
+		}
+		return 0
+	}
+	s := pick(func(w int32) bool { return w == weapon })
+	if s == 0 {
+		s = pick(func(w int32) bool { return w == role })
+	}
+	g.weaponSounds[key] = s
+	return s
+}

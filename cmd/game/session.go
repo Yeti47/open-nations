@@ -219,6 +219,9 @@ func (c *sessionConfig) bindWorld(g *game, fromSave bool) {
 	g.sim.OnEntityPlaced = g.entityPlaced
 	g.sim.OnEntityHidden = g.entityHidden
 	g.sim.OnSound = g.entitySound
+	g.sim.OnBuildingShot = g.buildingShot // [enhancement] content_packs
+	_, g.weapons, _ = c.simTables()
+	g.weaponSounds = nil
 	g.sim.OnAnimStop = g.stopAnimSound
 	g.sim.OnDeathEffect = g.deathEffect
 	if objectSprites != nil {

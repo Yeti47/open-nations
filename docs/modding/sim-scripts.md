@@ -7,6 +7,9 @@ every player runs them on the same events in the same order, on any machine.
 
 The example [`heavy_archers/scripts/veterans.star`](../examples/packs/heavy_archers/scripts/veterans.star)
 plays a horn when a Heavy archer is trained and slowly heals wounded ones.
+The [`regeneration`](../examples/packs/regeneration/scripts/regen.star) pack
+lets every unit out of battle regain 1 HP every 15 seconds; its store
+remembers each unit's last HP to tell whether it was hit lately.
 
 ## Files
 
@@ -94,7 +97,7 @@ not an error, but a wrong argument type is.
 | `move(units, x, y)`, `attack(units, target)`, `train(building, object)`, `place(player, object, x, y)` | the common commands |
 
 Queries: `entity(id)`, `units(player, object = None)`,
-`buildings(player, object = None)`, `player(id)` (`gold`, `cities`, `out`,
+`buildings(player, object = None)` (player `-1`: every player's), `player(id)` (`gold`, `cities`, `out`,
 `ai`), `city(player, id)` (`owner`, `name`, `x`, `y`, `stock`, `residents`),
 `tick()`, `researched(player, research)`.
 

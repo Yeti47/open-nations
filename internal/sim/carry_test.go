@@ -230,3 +230,64 @@ func TestTransportReplays071To070(t *testing.T) {
 		t.Fatalf("%d/9 seeds matched 070's construction state exactly, want >= 7", exact)
 	}
 }
+
+// TestRedirectedCarrierLeavesEntryQueue: a Transporter that queues at a
+// construction site to unload and is then sent to gather berries leaves the
+// site's entry queue (its enter dies with the carry). Kept at the head, it
+// blocked every later carrier and the Master builder for good, and the site
+// never got its material.
+func TestRedirectedCarrierLeavesEntryQueue(t *testing.T) {
+	s, tables, odb := researchFixture(t, "SAVEGAME.071")
+	w := NewWorld(s, testTiles(t))
+	w.SetResearchTables(tables, odb)
+	site := w.entity(579)
+	_, c, _ := w.ownerCity(site)
+	hall := w.nearestStorage(site)
+	var carrier uint16
+	found := false
+	for _, id := range c.BuildingSlots[SlotTransporter] {
+		if u := w.units[uint16(id)]; u != nil && w.carries[uint16(id)] == nil {
+			carrier, found = uint16(id), true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("no Transporter on the map")
+	}
+	if !w.StartCarry(carrier, hall, 579, 579) {
+		t.Fatal("StartCarry failed")
+	}
+	queued := func() bool {
+		for _, id := range w.entity(579).EntryQueue {
+			if id == uint32(carrier) {
+				return true
+			}
+		}
+		return false
+	}
+	for i := 0; i < 3000 && !queued(); i++ {
+		w.Update(TickSeconds)
+	}
+	if !queued() {
+		t.Fatal("the carrier never queued at the site")
+	}
+	var bush uint16
+	for _, e := range w.save.Entities {
+		if e.Active && e.Kind == 2 && w.works(&e, w.entity(carrier)) {
+			bush = e.ID
+			break
+		}
+	}
+	if bush == 0 {
+		t.Fatal("no resource object the Transporter works")
+	}
+	if w.OrderTarget([]uint16{carrier}, w.entity(carrier).Owner, bush, false) != 1 {
+		t.Fatal("the gather order was refused")
+	}
+	if queued() {
+		t.Fatalf("the redirected carrier is still in the site's entry queue %v", w.entity(579).EntryQueue)
+	}
+	if w.carries[carrier] != nil || w.gathers[carrier] == nil {
+		t.Fatal("the carrier did not switch to gathering")
+	}
+}

@@ -1,0 +1,9 @@
+# The tower's bow: the Archer's battle bow (10-20 damage, range 6, reload
+# 35), slightly less accurate. Like an out-post, the tower adds half its
+# range again, so it reaches about 13 cells and outranges Archers.
+new:
+  tower_bow:
+    extends: weapon.battle_bow
+    damage: [10, 20]
+    reload: 35
+    hit_chance: 90

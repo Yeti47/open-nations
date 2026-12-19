@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"sort"
 
 	"github.com/Yeti47/open-nations/internal/assets"
 )
@@ -17,6 +18,49 @@ const (
 	// The shooters are the occupants of slots 0x1D..0x24.
 	towerSlotMin, towerSlotMax = 0x1D, 0x24
 )
+
+// towerShotLift raises an armed building's projectile above its cell (view
+// only).
+const towerShotLift = 40
+
+// armed reports whether b is an armed building: active, finished and with
+// a ranged weapon. No original building has a weapon; a content pack gives
+// one.
+//
+// [enhancement] content_packs: building weapons.
+func (w *World) armed(b *assets.Entity) bool {
+	if b == nil || !b.Active || b.Kind != 1 || b.BuildingState != assets.BuildingFinished {
+		return false
+	}
+	wp := w.weaponOf(b)
+	return wp != nil && wp.Class == assets.WeaponRanged && wp.Range > 0 && wp.Projectile != -1
+}
+
+// arm gives an armed building its tower fire when +0x30 is empty.
+func (w *World) arm(b uint16) {
+	if w.armed(w.entity(b)) {
+		w.startTowerFire(b)
+	}
+}
+
+// armBuildings arms every armed building without a +0x30 task, in id
+// order: a new mission, a loaded save, a snapshot (whose towers are
+// already saved).
+func (w *World) armBuildings() {
+	if w.weapons == nil || w.save == nil {
+		return
+	}
+	ids := make([]uint16, 0)
+	for i := range w.save.Entities {
+		if e := &w.save.Entities[i]; e.Kind == 1 && w.armed(e) {
+			ids = append(ids, e.ID)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		w.startTowerFire(id)
+	}
+}
 
 // towerBonus is the tower shot's +0x28: ⌊wdb +0x14 · 1.5⌋.
 func towerBonus(wp *assets.Weapon) int {
@@ -100,6 +144,9 @@ func (f *towerFire) run() int {
 		return towerFireDelay
 	}
 	var shooters []uint16
+	if w.armed(b) && w.towerShots[b.ID] == nil {
+		shooters = append(shooters, b.ID) // [enhancement] content_packs: the building's own weapon first
+	}
 	for _, id := range b.Occupants {
 		u := w.entity(uint16(id))
 		if u == nil || w.roleOf(u) < towerSlotMin || w.roleOf(u) > towerSlotMax {
@@ -171,7 +218,7 @@ func (w *World) startTowerShot(unit, building uint16, bonus int, target uint16) 
 	t := &Task{ID: w.nextTaskID(), Type: TaskTowerShot}
 	ts.bind(t)
 	w.towerShots[unit] = ts
-	if e := w.entity(unit); e != nil {
+	if e := w.entity(unit); e != nil && e.Kind == 0 { // an armed building's +0x30 holds the 0x1C
 		e.Unit.Task = t.ID
 	}
 	w.sched.Schedule(t, 1)
@@ -217,7 +264,7 @@ func (w *World) restoreTowerShot(st assets.SchedTask) *Task {
 		return t
 	}
 	unit := uint16(i32(r, 0))
-	if e := w.entity(unit); e == nil || e.Unit.Task != st.ID {
+	if e := w.entity(unit); e == nil || e.Kind == 0 && e.Unit.Task != st.ID || e.Kind > 1 {
 		return t
 	}
 	ts := &towerShot{w: w, unit: unit, building: i32(r, 2), bonus: int(i32(r, 3)), target: uint16(i32(r, 4))}
@@ -238,7 +285,7 @@ func (ts *towerShot) run() int {
 	}
 	s := w.entity(ts.unit)
 	wp := w.weaponOf(s)
-	if s == nil || wp == nil || !w.lineOfFire(wp, w.cellOf(s), t, ts.building != 0xFFFF, ts.bonus) {
+	if s == nil || wp == nil || !w.lineOfFire(wp, w.shooterCell(s), t, ts.building != 0xFFFF, ts.bonus) {
 		return 0
 	}
 	if ts.shot == nil {
@@ -249,5 +296,71 @@ func (ts *towerShot) run() int {
 		return r
 	}
 	ts.shot = nil
+	return 1
+}
+
+// shooterCell is the cell a shot leaves from: a unit's (its building's
+// when inside), an armed building's own.
+func (w *World) shooterCell(e *assets.Entity) Point {
+	if e.Kind == 1 {
+		return Point{e.X, e.Y}
+	}
+	return w.cellOf(e)
+}
+
+// buildingShot is the shot step of an armed building: no turn, wind-up or
+// animation; it fires on the weapon's reload from the building's cell, as
+// a unit's shot does (the attacked reaction, the projectile, the hit and
+// the reload's rand() draw).
+//
+// [enhancement] content_packs: building weapons.
+func (s *shotStep) buildingShot(b, t *assets.Entity, wp *assets.Weapon) int {
+	w := s.w
+	cs := w.combatOf(b.ID)
+	elapsed := int(int64(w.sched.Ticks) - cs.lastShot)
+	if elapsed >= int(wp.Reload) {
+		w.onShot(b, t)
+		from := Point{b.X, b.Y}
+		c := w.nearestCorner(t, from)
+		dx, dy := abs(from.X-c.X)*64, abs(from.Y-c.Y)*64
+		if dx < dy {
+			dx, dy = dy, dx
+		}
+		travel := 0
+		if wp.Speed > 0 {
+			travel = (dx + dy>>1) * 1000 / int(wp.Speed)
+		}
+		n := w.n()
+		dir, _ := DirForStep(wrapDelta(c.X-from.X, n), wrapDelta(c.Y-from.Y, n))
+		start := w.Clock()
+		dur := float64(travel) / 1000.0
+		if dur <= 0 {
+			dur = w.tickSeconds()
+		}
+		w.projectileID++
+		w.projectiles = append(w.projectiles, Projectile{
+			ID:    w.projectileID,
+			Slot:  wp.Projectile,
+			From:  from,
+			To:    c,
+			FromZ: int(w.save.At(from.X, from.Y).Height) + towerShotLift,
+			ToZ:   int(w.save.At(c.X, c.Y).Height),
+			Dir:   dir,
+			Start: start,
+			End:   start + dur,
+		})
+		if w.OnBuildingShot != nil {
+			w.OnBuildingShot(b.ID, wp.ID)
+		}
+		w.scheduleHit(b.ID, s.target, Point{t.X, t.Y}, travel/100+1)
+		cs.lastShot = int64(w.sched.Ticks) + int64(int(w.rng.next())%(int(wp.Reload)/2+1)) + 1
+		elapsed = 0
+	}
+	if r := int(wp.Reload) - elapsed; r > 1 {
+		if r < 6 {
+			return r
+		}
+		return 5
+	}
 	return 1
 }

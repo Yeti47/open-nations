@@ -37,10 +37,14 @@ import (
 )
 
 type game struct {
-	layout          ui.Layout
-	cursors         [6]gameCursor
-	audio           *gameAudio
-	soundPlayed     map[uint16]effectCue
+	layout      ui.Layout
+	cursors     [6]gameCursor
+	audio       *gameAudio
+	soundPlayed map[uint16]effectCue
+	// weapons and weaponSounds: an armed building's shot sound (content
+	// packs, building weapons), cached per faction and weapon.
+	weapons         *assets.WDB
+	weaponSounds    map[[2]int32]int
 	scrollInMenu    bool
 	renderer        *gfx.Renderer
 	ambience        *ambience

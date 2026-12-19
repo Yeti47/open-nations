@@ -269,6 +269,7 @@ func (w *World) finishBuilding(b *assets.Entity, obj assets.ODBObject) {
 		return
 	}
 	b.BuildingState = assets.BuildingFinished
+	defer w.arm(b.ID) // [enhancement] content_packs: a building weapon
 	// Event 0x2E closes the activation (after a producer's 0x2D).
 	defer w.activateDisplay(b.ID)
 	defer w.scriptEntityEvent(ScriptBuildingFinished, b) // [enhancement] sim_scripts, after the completion

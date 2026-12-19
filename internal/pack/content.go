@@ -104,7 +104,7 @@ const (
 // to; 1<<kind.
 var objectFieldKinds = map[string]uint8{
 	"max_hp": 3, "sight": 3, "max_workers": 2, "max_occupants": 2, "costs": 3,
-	"gold": 7, "producer": 3, "research": 3, "weapon": 1, "step_cost": 1,
+	"gold": 7, "producer": 3, "research": 3, "weapon": 3, "step_cost": 1,
 	"sound_frame": 3, "door": 2, "storage": 2, "wish_residents": 6,
 	"min_residents": 2, "message": 7, "group": 3, "sound": 3, "sound_set": 3,
 	"impact": 3, "extends": 3, "footprint": 2, "art": 3,

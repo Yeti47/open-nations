@@ -230,6 +230,36 @@ func (w *World) dequeue(unit, building uint16) {
 	}
 }
 
+// endChild is the destructor chain of a child dropped before it finished:
+// a composite task deletes its child, and an enter on the way leaves the
+// building's entry queue (the original's destructors delete the child at
+// +0x24/+0x28/+0x2C in turn, down to the enter's).
+func (w *World) endChild(c child) {
+	switch t := c.(type) {
+	case *approach:
+		w.endChild(t.sub)
+	case *enter:
+		w.dequeue(t.unit, t.building)
+		w.endChild(t.sub)
+	case *carryTask:
+		w.endChild(t.sub)
+	}
+}
+
+// leaveEntryQueues takes the unit out of every entry queue. retire calls
+// it: the unit's top task and its parked tasks die with every child, so
+// any enter of the unit's is destroyed and the unit leaves its queue. A
+// unit stays queued only while its enter lives, so the queues are the
+// complete set; a unit left at a queue's head blocked the building for
+// everyone behind it (a construction site no carrier could deliver to).
+func (w *World) leaveEntryQueues(unit uint16) {
+	for i := range w.save.Entities {
+		if b := &w.save.Entities[i]; b.Kind == 1 && len(b.EntryQueue) != 0 {
+			w.dequeue(unit, b.ID)
+		}
+	}
+}
+
 func (e *enter) step() int {
 	w := e.w
 	bi, ok := w.entityIndex(e.building)
@@ -648,6 +678,7 @@ func (w *World) retire(unit uint16) {
 	}
 	delete(w.topMoves, unit)
 	w.dropParks(unit)
+	w.leaveEntryQueues(unit)
 }
 
 // currentTask is the task in unit +0x30 as far as the port tracks it: a
@@ -827,6 +858,8 @@ func (c *carryTask) active(id int32) bool {
 func (c *carryTask) run() int {
 	w, j := c.w, c.job
 	if !c.active(j.dest) || !c.active(j.source) || c.sub == nil {
+		w.endChild(c.sub) // a source gone while the unit queues at the destination
+		c.sub = nil
 		return c.end()
 	}
 	if d := c.sub.run(); d != 0 {

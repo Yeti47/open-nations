@@ -643,3 +643,64 @@ func TestExampleScripts(t *testing.T) {
 		t.Fatalf("HP %d -> %d, want +5", before.HP, after.HP)
 	}
 }
+
+// TestRegenerationScript runs the regeneration example: a hurt unit
+// regains 1 HP per pass (137 ticks) once it has lost no HP for 274 ticks,
+// and a new hit stops it for that long again.
+func TestRegenerationScript(t *testing.T) {
+	_, dir := installTables(t)
+	root := filepath.Join(testdata.Root(), "docs", "examples", "packs")
+	res, err := applyPacks(t, root, "regeneration")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog, err := Load(res)
+	if err != nil || prog == nil {
+		t.Fatalf("Load: %v", err)
+	}
+	f := newFixture(t, nil)
+	f.res, f.prog, f.data = res, prog, dir
+	w := f.world(t)
+	foundCities(t, w)
+	var id uint16
+	for d := 1; d < 10 && id == 0; d++ {
+		sp, _ := w.ScriptPlayerOf(0)
+		c, _ := w.ScriptCityOf(0, sp.Cities[0])
+		id, _ = w.ScriptSpawnUnit(0, c.ID, 29, int(c.X)+d, int(c.Y)+d) // an Archer
+	}
+	if id == 0 {
+		t.Fatal("no unit spawned")
+	}
+	hp := func() int32 { e, _ := w.ScriptEntityOf(id); return e.HP }
+	run := func(to int64) {
+		for w.Tick() < to {
+			w.Step()
+		}
+	}
+	w.ScriptDamage(id, 30)
+	hurt := hp()
+	// Passes at 137, 274, 411, ...: the hit before 137 is seen at 137,
+	// so the first heal comes at 411 (137 + 274).
+	run(410)
+	if hp() != hurt {
+		t.Fatalf("healed while in battle: %d -> %d", hurt, hp())
+	}
+	run(411)
+	if hp() != hurt+1 {
+		t.Fatalf("HP %d at the first calm pass, want %d", hp(), hurt+1)
+	}
+	run(548)
+	if hp() != hurt+2 {
+		t.Fatalf("HP %d at the next pass, want %d", hp(), hurt+2)
+	}
+	w.ScriptDamage(id, 10) // hit again: 274 ticks of calm from the pass that sees it
+	hit := hp()
+	run(685 + 273)
+	if hp() != hit {
+		t.Fatalf("healed %d -> %d right after a hit", hit, hp())
+	}
+	run(685 + 274)
+	if hp() != hit+1 {
+		t.Fatalf("HP %d after the calm, want %d", hp(), hit+1)
+	}
+}

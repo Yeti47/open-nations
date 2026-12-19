@@ -199,10 +199,13 @@ type World struct {
 	// Sim scripts (scripts.go): the host, the event queue drained at the
 	// end of Step, the drain guard, the attacker of the hit in progress
 	// (unit_killed's by, -1 none) and a snapshot's script state.
-	scripts       ScriptHost
-	scriptQueue   []ScriptEvent
-	inStep        bool
-	draining      bool
+	scripts     ScriptHost
+	scriptQueue []ScriptEvent
+	inStep      bool
+	draining    bool
+	// armCheck asks the next Step to give armed buildings their tower
+	// fire (content packs, building weapons).
+	armCheck      bool
 	scriptKiller  int32
 	scriptPending []byte
 	// network is != 0 for the mission check (StartMission's Network);
@@ -225,7 +228,10 @@ type World struct {
 	OnEntityPlaced func(id uint16)
 	// OnEntityHidden is called when a unit enters a building (carry.go).
 	OnEntityHidden func(id uint16)
-	OnSound        func(id uint16, sound int)   // display events 99 (animal death) and 0x49 (collapse)
+	OnSound        func(id uint16, sound int) // display events 99 (animal death) and 0x49 (collapse)
+	// OnBuildingShot is an armed building's shot (content packs, building
+	// weapons): the view plays the weapon's shot sound at the building.
+	OnBuildingShot func(building uint16, weapon int32)
 	OnAnimStop     func(assets.Entity, float64) // before resetting a playing one-shot
 	// OnDeathEffect is event 0x1E's death effect: the dying unit id
 	// (still on the map) and the layer-7 effect slot.
@@ -852,6 +858,10 @@ func (w *World) SetTickLimit(limit int64) { w.tickLimit = limit }
 func (w *World) Step() {
 	if w.save == nil || w.n() <= 0 || w.halted {
 		return
+	}
+	if w.armCheck { // [enhancement] content_packs
+		w.armCheck = false
+		w.armBuildings()
 	}
 	w.tick++
 	w.inStep = true

@@ -5,9 +5,11 @@ unit and building values, weapons, research, text, and new units, buildings,
 weapons and research with their own PNG art and WAV sounds. Packs can also
 ship [sim scripts](sim-scripts.md).
 
-Two complete examples are in [`docs/examples/packs`](../examples/packs):
-`bow_rebalance` (overrides only) and `heavy_archers` (a new unit, weapon and
-research, PNG art, sounds and a script).
+Four complete examples are in [`docs/examples/packs`](../examples/packs):
+`bow_rebalance` (overrides only), `heavy_archers` (a new unit, weapon and
+research, PNG art, sounds and a script), `armed_towers` (Look-out towers
+that shoot, see [Building weapons](#building-weapons)) and `regeneration`
+(a script that heals units out of battle).
 
 ## Installing and enabling packs
 
@@ -134,7 +136,7 @@ new:
 | `gold` | all | 0..99999 | unit: training gold; building: standing charge; resource: price |
 | `producer` | unit, building | a building of the faction, or `none` | where a unit is trained / what makes a building available |
 | `research` | unit, building | research of the faction, or `none` | research that unlocks it |
-| `weapon` | unit | a weapon id or `none` | |
+| `weapon` | unit, building | a weapon id or `none` | a building takes only a ranged weapon and then shoots by itself ([Building weapons](#building-weapons)) |
 | `step_cost` | unit | 4 × 1..99 | movement delays by terrain |
 | `sound_frame` | unit, building | -1..63 | the animation frame of its effect (delays a hit) |
 | `door` | building | each -8..8, outside the footprint | exit cell |
@@ -152,6 +154,30 @@ of the same faction and kind) and **behaves as it**: a clone of a Look-out
 tower counts as a Look-out tower for the game rules, mission goals and the
 AI's lookups, while it is stored as its own object. The computer players
 never build or train new objects themselves.
+
+## Building weapons
+
+A building with a ranged `weapon` (a range and a projectile) shoots by
+itself once it is finished, like an out-post with an Archer inside, but
+without the garrison: it fires at enemy units and buildings within its
+weapon's reach, about `range × 1.5` cells beyond the unit reach (13 cells
+for range 6), at nations it is at war with or has no treaty with, never at
+Diplomats. Arrows fly from the building, the shot plays the sound of a unit
+that carries the same weapon, and the victims' nation comes to attack the
+building as it would attack an Archer. An out-post that also gets a weapon
+fires its own shot as well as its garrison's.
+
+```yaml
+# objects/towers.yaml
+override:
+  amazons.look_out_tower:
+    weapon: weapon.battle_bow
+    max_hp: 800
+```
+
+Hunters hardly hurt buildings, so against them a tower's fire rate matters
+more than its hit points; ranged units and catapults are what can take one.
+No original building has a weapon, so this changes nothing without a pack.
 
 ## Weapons (`weapons.yaml`)
 
