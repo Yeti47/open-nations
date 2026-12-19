@@ -77,6 +77,82 @@ func TestCarryToConstructionSite(t *testing.T) {
 	}
 }
 
+// TestCarryFromEmptyStoreReposts: a carry whose store has run dry fails
+// at the source; its destructor gives the cargo back to the site's wanted
+// list with a new job, so the site is not forgotten (it was, until the
+// player paused and resumed it).
+func TestCarryFromEmptyStoreReposts(t *testing.T) {
+	s, tables, odb := researchFixture(t, "SAVEGAME.071")
+	w := NewWorld(s, testTiles(t))
+	w.SetResearchTables(tables, odb)
+	school := w.entity(579)
+	p, c, _ := w.ownerCity(school)
+	hall := w.nearestStorage(school)
+	var carrier uint16
+	found := false
+	for _, id := range c.BuildingSlots[SlotTransporter] {
+		if u := w.units[uint16(id)]; u != nil && w.carries[uint16(id)] == nil {
+			carrier, found = uint16(id), true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("no Transporter on the map")
+	}
+	r := int32(school.Wanted[0])
+	w.entity(carrier).Cargo, w.entity(carrier).Load = -1, 0
+	count := func() (wanted, jobs int) {
+		for _, v := range w.entity(579).Wanted {
+			if int32(v) == r {
+				wanted++
+			}
+		}
+		if d := w.dispatchers[cityKey{p.ID, c.ID}]; d != nil {
+			for _, l := range d.jobs[1:3] {
+				for _, id := range l {
+					if id == 579 {
+						jobs++
+					}
+				}
+			}
+		}
+		return
+	}
+	wanted, jobs := count()
+	if !w.StartCarry(carrier, hall, 579, 579) {
+		t.Fatal("StartCarry failed")
+	}
+	if n, _ := count(); n != wanted-1 {
+		t.Fatalf("StartCarry popped %d wanted, want 1", wanted-n)
+	}
+	// The store stays empty, so no carrier can load it and the dispatcher
+	// keeps the job. The carry ends inside the store, parked under the
+	// leave task; the ring deletes it (destructor) once the leave is done.
+	task := w.carries[carrier].task
+	freed := false
+	free := task.Free
+	task.Free = func() { free(); freed = true }
+	for i := 0; i < 3000 && !freed; i++ {
+		c.Resources[r] = 0
+		w.Update(TickSeconds)
+	}
+	if !freed {
+		t.Fatal("carry was not deleted in 3000 ticks")
+	}
+	if u := w.entity(carrier); u.Load != 0 {
+		t.Fatalf("carrier loaded %d from an empty store", u.Load)
+	}
+	school = w.entity(579)
+	n, m := count()
+	// One job per wanted entry, as in every shipped save (the test's own
+	// StartCarry left its job behind, which the dispatcher dropped while the
+	// wanted list was empty).
+	if n != wanted || m != n || len(school.Wanted) == 0 || int32(school.Wanted[0]) != r {
+		t.Fatalf("after the failed carry: wanted %d (was %d), jobs %d (were %d), head %v",
+			n, wanted, m, jobs, school.Wanted)
+	}
+}
+
 func entityOf(s *assets.Savegame, id uint16) assets.Entity {
 	e, _ := s.EntityByID(id)
 	return e

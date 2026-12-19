@@ -238,6 +238,7 @@ func (w *World) orderOn(u, o *assets.Entity, own bool) bool {
 		c := &carryTask{w: w, id: t.ID, job: j, stage: 1, sub: w.newApproach(id, target)}
 		t.Run = func() int { return c.run() }
 		t.Save = c.save
+		t.Free = c.free
 		c.task = t
 		w.carries[id] = c
 		w.install(id, t)

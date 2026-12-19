@@ -299,8 +299,9 @@ func (w *World) spreadDebris(b *assets.Entity, rubble int32, posted func(uint16)
 	}
 }
 
-// placeDebris creates a Debris object (class 0: no task; not
-// removable) with yield chunk and capacity max(chunk, 3).
+// placeDebris creates a Debris object (class 0: no task; removable, so
+// the take of its last unit removes it) with yield chunk and capacity
+// max(chunk, 3).
 // [deviation] Its display stage is not set.
 func (w *World) placeDebris(at Point, chunk int32) (uint16, bool) {
 	obj, ok := w.object(debrisLayer, debrisSlot)
@@ -321,7 +322,7 @@ func (w *World) placeDebris(at Point, chunk int32) (uint16, bool) {
 		Layer: debrisLayer, Slot: debrisSlot, Owner: -1, CityID: -1, BuildingState: -1,
 		Active: true, HasArt: true, BodyDecoded: true, HP: obj.MaxHP,
 		Cargo: obj.ProductionID, Load: chunk,
-		Resource: assets.ResourceState{Task: -1, Standing: true, Capacity: capacity},
+		Resource: assets.ResourceState{Task: -1, Removable: true, Capacity: capacity},
 		Unit:     assets.UnitState{Task: -1, Job: -1, Target: -1, Workplace: -1}}
 	w.save.AddEntity(e)
 	w.entIdx[id] = len(w.save.Entities) - 1

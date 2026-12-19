@@ -115,14 +115,26 @@ func TestDestroyFinishedBuilding(t *testing.T) {
 	}
 	want := min(rubble, chunk*cells)
 	got := int32(0)
-	for _, d := range debrisOf(w, x0, y0, x1, y1) {
+	debris := debrisOf(w, x0, y0, x1, y1)
+	for _, d := range debris {
 		got += d.Load
-		if d.Cargo != resourceStone || d.Resource.Removable {
-			t.Errorf("debris %d cargo %d removable %v", d.ID, d.Cargo, d.Resource.Removable)
+		// The original: +0x4D = 1, +0x4E = 0 (class 0 takes no case).
+		if d.Cargo != resourceStone || !d.Resource.Removable || d.Resource.Standing {
+			t.Errorf("debris %d cargo %d removable %v standing %v", d.ID, d.Cargo, d.Resource.Removable, d.Resource.Standing)
 		}
 	}
 	if got != want {
 		t.Errorf("debris holds %d stone, want %d (cost %d over %d cells)", got, want, rubble, cells)
+	}
+	// Taking the last unit clears the pile off the map.
+	if len(debris) == 0 {
+		t.Fatal("no Debris")
+	}
+	d := debris[0]
+	d.Load = 0
+	w.yieldChanged(d)
+	if d.Active || w.save.At(d.X, d.Y).Entity == d.ID {
+		t.Errorf("emptied debris %d still on the map (active %v)", d.ID, d.Active)
 	}
 }
 

@@ -586,6 +586,7 @@ func (w *World) StartCarry(unit uint16, source, dest, ref int32) bool {
 	}
 	t.Run = func() int { return c.run() }
 	t.Save = c.save
+	t.Free = c.free
 	c.task = t
 	w.assign(unit, c)
 	return true
@@ -783,6 +784,38 @@ func (c *carryTask) end() int {
 	return 0
 }
 
+// free is the carry's destructor. A job that still holds its cargo (not
+// delivered: the store was empty at the source, the unit died, or the task
+// was replaced) puts it back at the front of ref's wanted list, and an
+// uncollected resource back at the front of its pickup list, each with a
+// kind-1 job, while ref is active and trades through its own stock (a
+// site, or a building without .odb +0xB8 & 1). The success byte joins the
+// test only alongside the two fields, so it decides nothing.
+// Child carries (gather, trade) have no ref.
+func (c *carryTask) free() {
+	j := c.job
+	if j.ref == -1 || (j.cargo == noResource && j.collect == noResource) {
+		return
+	}
+	w := c.w
+	r := w.entity(uint16(j.ref))
+	if r == nil || !r.Active || r.Kind != 1 {
+		return
+	}
+	obj, _ := w.object(r.Layer, r.Slot)
+	if usesCityStock(r, obj) {
+		return
+	}
+	if j.cargo != noResource {
+		r.Wanted = append([]uint32{uint32(j.cargo)}, r.Wanted...)
+		w.postJob(r, 1, 1)
+	}
+	if j.collect != noResource {
+		r.Pickup = append([]uint32{uint32(j.collect)}, r.Pickup...)
+		w.postJob(r, 1, 1)
+	}
+}
+
 func (c *carryTask) active(id int32) bool {
 	if id == -1 {
 		return true
@@ -865,6 +898,7 @@ func (w *World) restoreCarry(st assets.SchedTask) *Task {
 	c.id = st.ID
 	t := &Task{ID: st.ID, Type: st.Type, Override: st.Override, Dead: st.Dead, Save: c.save}
 	t.Run = func() int { return c.run() }
+	t.Free = c.free
 	c.task = t
 	w.carries[unit] = c
 	return t
