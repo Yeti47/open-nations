@@ -47,6 +47,18 @@ type NetMenu struct {
 	Log []string
 	// Chat is the room's chat line (INPUT1 line).
 	Chat string
+
+	// Server-side saves (B.11): whether the server keeps saves, the saves
+	// list's rows and the save a delete confirmation is about.
+	Storage bool
+	Saves   []NetSaveRow
+	SaveID  string
+}
+
+// NetSaveRow is one row of the server's saves list.
+type NetSaveRow struct {
+	ID   string
+	Text string // name, lobby, date and nations, drawn as one row
 }
 
 // NetSession is one row of the session list.
@@ -59,6 +71,9 @@ type NetSession struct {
 	// stored); RejoinLabel is the row's mark.
 	Rejoin      bool
 	RejoinLabel string
+	// OpenFaction is a resumed game's unclaimed seat this player may take
+	// (-1: none), marked with RejoinLabel too (B.11).
+	OpenFaction int
 }
 
 // NetLobby is a lobby room as the player sees it.
@@ -75,6 +90,28 @@ type NetLobby struct {
 	CanStart bool
 	// World parameters (the Never-ending game's values).
 	Size, Density, Tech, Wealth int
+	// Resume is a resume lobby's save (nil: a new game).
+	Resume *NetResume
+}
+
+// NetResume is a resume lobby's save (B.11): its name, the saved nations
+// and, per nation, whether an empty seat goes to the computer (else it
+// waits for a player); SeatLabels are the toggles' texts.
+type NetResume struct {
+	Save       string
+	Factions   []int
+	AI         [3]bool
+	SeatLabels [3]string
+}
+
+// has reports whether faction is one of the save's.
+func (r *NetResume) has(faction int) bool {
+	for _, f := range r.Factions {
+		if f == faction {
+			return true
+		}
+	}
+	return false
 }
 
 // NetSlot is one seated player.
@@ -115,6 +152,8 @@ func netEditPrompt(tdb func(uint32, string) string, lang string, field MenuButto
 		return tdb(91, "What is your name?")
 	case BtnNetSessionName:
 		return tdb(109, "Name of Session")
+	case BtnNetSaveName:
+		return tdb(73, "Name of game?")
 	}
 	return ""
 }
@@ -177,8 +216,11 @@ func buildNetMenu(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32, 
 			}
 		}
 		title := tdb(66, "Multi-player mode")
-		if st.Screen == MenuNetCreate {
+		switch st.Screen {
+		case MenuNetCreate:
 			title = tdb(108, "New Session")
+		case MenuNetSave:
+			title = tdb(71, "Save game")
 		}
 		out.Labels = []MenuLabel{heading(title)}
 		out.Input = &MenuInput{
@@ -266,7 +308,7 @@ func buildNetMenu(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32, 
 		items := make([]string, len(n.Sessions))
 		for i, s := range n.Sessions {
 			items[i] = fmt.Sprintf("%s  (%d/%d)", s.Name, s.Players, s.Max)
-			if s.Rejoin {
+			if s.Rejoin || s.OpenFaction >= 0 {
 				items[i] = s.Name + "  " + s.RejoinLabel
 			}
 		}
@@ -281,6 +323,34 @@ func buildNetMenu(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32, 
 		out.Buttons = []MenuButton{
 			{ID: BtnNetSearch, Rect: image.Rect(230, 435, 395, 462), Label: tdb(101, "Search"), FontSize: 14, Align: AlignCenter, Disabled: n.Busy},
 			{ID: BtnNetNew, Rect: image.Rect(400, 435, 570, 462), Label: tdb(108, "New Session"), FontSize: 14, Align: AlignCenter, Disabled: n.Busy},
+		}
+		if n.Storage {
+			// [deviation] The server's saves (B.11): Load game beside Back.
+			out.Buttons = append(out.Buttons,
+				MenuButton{ID: BtnNetSaves, Rect: image.Rect(230, 475, 395, 500), Label: tdb(67, "Load game"), FontSize: 14, Align: AlignCenter, Disabled: n.Busy},
+				MenuButton{ID: BtnBack, Rect: image.Rect(400, 475, 570, 500), Label: tdb(75, "Back"), FontSize: 14, Align: AlignCenter})
+		} else {
+			out.Buttons = append(out.Buttons, MenuButton{ID: BtnBack, Rect: image.Rect(340, 475, 460, 500), Label: tdb(75, "Back"), FontSize: 14, Align: AlignCenter})
+		}
+
+	case MenuNetSaves:
+		out.Labels = []MenuLabel{heading(tdb(67, "Load game"))}
+		items := make([]string, len(n.Saves))
+		for i, sv := range n.Saves {
+			items[i] = sv.Text
+		}
+		out.List = &MenuList{
+			Rect:       image.Rect(215, 270, 550, 424),
+			Items:      items,
+			Scroll:     st.SaveScroll,
+			Selected:   st.SaveSelected,
+			RowHeight:  16,
+			ThumbTrack: image.Rect(556, 270, 588, 424),
+		}
+		picked := st.SaveSelected < 0 || st.SaveSelected >= len(n.Saves) || n.Busy
+		out.Buttons = []MenuButton{
+			{ID: BtnNetLoad, Rect: image.Rect(230, 435, 395, 462), Label: tdb(67, "Load game"), FontSize: 14, Align: AlignCenter, Disabled: picked},
+			{ID: BtnNetDelete, Rect: image.Rect(400, 435, 570, 462), Label: tdb(323, "Delete Savegame"), FontSize: 14, Align: AlignCenter, Disabled: picked},
 			{ID: BtnBack, Rect: image.Rect(340, 475, 460, 500), Label: tdb(75, "Back"), FontSize: 14, Align: AlignCenter},
 		}
 
@@ -322,15 +392,20 @@ func buildNetLobby(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32,
 		{Rect: image.Rect(205, 232, 595, 252), Text: tdb(113, "Choose your nation"), FontSize: 14, Align: AlignCenter, Color: menuColorNormal},
 	}
 	taken := [3]bool{}
+	seated := [3]bool{}
 	for _, s := range lb.Slots {
-		if !s.You && s.Faction >= 0 && s.Faction < 3 {
-			taken[s.Faction] = true
+		if s.Faction >= 0 && s.Faction < 3 {
+			seated[s.Faction] = true
+			if !s.You {
+				taken[s.Faction] = true
+			}
 		}
 	}
 	for f := 0; f < 3; f++ {
 		x := 205 + 130*f
 		out.Buttons = append(out.Buttons, MenuButton{ID: BtnNetFaction0 + MenuButtonID(f), Rect: image.Rect(x, 254, x+130, 276),
-			Label: NetFactionName(tdb, f), FontSize: 14, Align: AlignCenter, Disabled: taken[f], Selected: lb.Faction == f})
+			Label: NetFactionName(tdb, f), FontSize: 14, Align: AlignCenter, Disabled: taken[f] || lb.Resume != nil && !lb.Resume.has(f),
+			Selected: lb.Faction == f})
 	}
 	for i, s := range lb.Slots {
 		y := 282 + 15*i
@@ -352,18 +427,40 @@ func buildNetLobby(r *Renderer, out *MenuLayout, st *MenuState, tdb func(uint32,
 			MenuLabel{Rect: image.Rect(500, y, 595, y+14), Text: ready, FontSize: 7, Align: AlignLeft, Color: c},
 		)
 	}
-	params := [][2]string{
-		{tdb(301, "Size of world:"), worldSizeText(tdb, lb.Size)},
-		{tdb(302, "Raw material:"), rawText(tdb, lb.Density)},
-		{tdb(303, "Techlevel:"), levelText(tdb, lb.Tech)},
-		{tdb(304, "Stock:"), levelText(tdb, lb.Wealth)},
-	}
-	for i, p := range params {
-		x, y := 210+195*(i%2), 330+14*(i/2)
-		out.Labels = append(out.Labels, MenuLabel{Rect: image.Rect(x, y, x+190, y+14), Text: p[0] + " " + p[1], FontSize: 7, Align: AlignLeft, Color: menuColorNormal})
+	if r := lb.Resume; r != nil {
+		// [deviation] A resume lobby (B.11): the save's name, and per saved
+		// nation nobody picked the toggle between the computer and
+		// waiting for a player (the host's; a label for the others).
+		out.Labels = append(out.Labels, MenuLabel{Rect: image.Rect(210, 328, 590, 342), Text: fitText(small, r.Save, 380),
+			FontSize: 7, Align: AlignLeft, Color: menuColorHeading})
+		x := 210
+		for _, f := range r.Factions {
+			if f < 0 || f > 2 || seated[f] {
+				continue
+			}
+			rect := image.Rect(x, 342, x+185, 358)
+			if lb.Host {
+				out.Buttons = append(out.Buttons, MenuButton{ID: BtnNetSeat0 + MenuButtonID(f), Rect: rect,
+					Label: r.SeatLabels[f], FontSize: 7, Align: AlignCenter})
+			} else {
+				out.Labels = append(out.Labels, MenuLabel{Rect: rect, Text: r.SeatLabels[f], FontSize: 7, Align: AlignLeft, Color: menuColorNormal})
+			}
+			x += 190
+		}
+	} else {
+		params := [][2]string{
+			{tdb(301, "Size of world:"), worldSizeText(tdb, lb.Size)},
+			{tdb(302, "Raw material:"), rawText(tdb, lb.Density)},
+			{tdb(303, "Techlevel:"), levelText(tdb, lb.Tech)},
+			{tdb(304, "Stock:"), levelText(tdb, lb.Wealth)},
+		}
+		for i, p := range params {
+			x, y := 210+195*(i%2), 330+14*(i/2)
+			out.Labels = append(out.Labels, MenuLabel{Rect: image.Rect(x, y, x+190, y+14), Text: p[0] + " " + p[1], FontSize: 7, Align: AlignLeft, Color: menuColorNormal})
+		}
 	}
 	status := tdb(124, "All players complete!")
-	if missing := lb.Max - len(lb.Slots); missing > 0 {
+	if missing := lb.Max - len(lb.Slots); missing > 0 && !(lb.Resume != nil && lb.CanStart) {
 		status = strings.Replace(tdb(123, "Wait for %d player"), "%d", fmt.Sprint(missing), 1)
 	}
 	out.Labels = append(out.Labels, MenuLabel{Rect: image.Rect(205, 360, 595, 376), Text: status, FontSize: 7, Align: AlignCenter, Color: menuColorHeading})

@@ -244,5 +244,5 @@ func (a *app) finishNetRejoin(snap netclient.Snapshot) {
 	g.net = n
 	a.net = nil
 	a.cur, a.paused, a.menu, a.ui = g, nil, nil, g.uiRenderer
-	log.Printf("net: rejoined as faction %d at tick %d", faction, w.Tick())
+	log.Printf("net: joined as faction %d at tick %d (rejoin %v, resume %v)", faction, w.Tick(), m.Rejoin, m.Resume != nil)
 }

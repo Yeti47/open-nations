@@ -57,7 +57,15 @@ const (
 	// NetPaste pastes the clipboard into the edit box.
 	NetPaste Key = "multiplayer.paste"
 	// NetPasteFailed: the clipboard could not be read.
-	NetPasteFailed       Key = "multiplayer.paste-failed"
+	NetPasteFailed Key = "multiplayer.paste-failed"
+	// Server-side saves (B.11): a save that failed, a resumed game's open
+	// seat in the session list, and a resume lobby's empty-seat toggle
+	// (the nation's name, then the computer or waiting for a player).
+	NetSaveFailed        Key = "multiplayer.save-failed"
+	NetOpenSeat          Key = "multiplayer.open-seat"
+	NetSeatAI            Key = "multiplayer.seat-ai"
+	NetSeatWait          Key = "multiplayer.seat-wait"
+	NetAutosave          Key = "multiplayer.autosave"
 	PrintUnavailable     Key = "print.unavailable"
 	LanguageSwitchFailed Key = "language.switch-failed"
 	LanguageNotSaved     Key = "language.not-saved"
@@ -163,6 +171,11 @@ var catalog = map[string]map[Key]string{
 		NetHideSecret:          "Hide",
 		NetPaste:               "Paste",
 		NetPasteFailed:         "The clipboard could not be read",
+		NetSaveFailed:          "The server could not save the game",
+		NetOpenSeat:            "(free seat)",
+		NetSeatAI:              "%s: computer",
+		NetSeatWait:            "%s: wait for a player",
+		NetAutosave:            "autosave",
 		PrintUnavailable:       "Printing is not available",
 		LanguageSwitchFailed:   "The language could not be switched",
 		LanguageNotSaved:       "The language choice could not be saved",
@@ -251,6 +264,11 @@ var catalog = map[string]map[Key]string{
 		NetHideSecret:          "Verbergen",
 		NetPaste:               "Einf\xfcgen",
 		NetPasteFailed:         "Die Zwischenablage konnte nicht gelesen werden",
+		NetSaveFailed:          "Der Server konnte das Spiel nicht speichern",
+		NetOpenSeat:            "(freier Platz)",
+		NetSeatAI:              "%s: Computer",
+		NetSeatWait:            "%s: auf Spieler warten",
+		NetAutosave:            "automatisch",
 		PrintUnavailable:       "Drucken ist nicht verf\xfcgbar",
 		LanguageSwitchFailed:   "Die Sprache konnte nicht gewechselt werden",
 		LanguageNotSaved:       "Die Sprachwahl konnte nicht gespeichert werden",

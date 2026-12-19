@@ -309,6 +309,25 @@ func (c *Conn) SendSnapshot(turn uint32, raw []byte) error {
 	return nil
 }
 
+// SendSave packs a save's snapshot and sends it in chunks (B.11). Packing
+// runs in the background so the donor's frame does not stall; a failure
+// ends up as the connection's error or the server's abandoned save.
+func (c *Conn) SendSave(turn uint32, raw []byte) error {
+	go func() {
+		packed, err := Pack(raw)
+		if err != nil {
+			c.setErr(err)
+			return
+		}
+		for _, ch := range netproto.SplitSnap(turn, packed) {
+			if c.write(websocket.MessageBinary, netproto.EncodeSnap(netproto.FrameSaveUp, ch)) != nil {
+				return
+			}
+		}
+	}()
+	return nil
+}
+
 // maxUnpacked bounds an unpacked snapshot.
 const maxUnpacked = 64 << 20
 

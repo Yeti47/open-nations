@@ -64,6 +64,9 @@ type netGame struct {
 	waiting map[int]string
 	leaving bool
 	reloads int // resyncs taken (diagnostics, tests)
+	// notice is a save's outcome for the in-game menu, if it is open
+	// (B.11).
+	notice string
 }
 
 func (n *netGame) isHost() bool { return n.you == n.host }
@@ -288,6 +291,10 @@ func (g *game) netMessage(m netproto.Msg, now time.Time) {
 		}
 	case netproto.TResync:
 		n.ls.Resync(m)
+	case netproto.TSave:
+		n.ls.Save(m)
+	case netproto.TSaved:
+		g.netSaved(m, clock)
 	case netproto.TResumed:
 		n.paused = ""
 		for slot := range n.waiting {
@@ -304,6 +311,10 @@ func (g *game) netMessage(m netproto.Msg, now time.Time) {
 		log.Printf("net: desync at turn %d", m.Turn)
 	case netproto.TError:
 		log.Printf("net: server error %s: %s", m.Code, m.Text)
+		switch m.Code {
+		case netproto.ErrBusy, netproto.ErrFull, netproto.ErrNoStorage:
+			g.netSaved(netproto.Msg{Fail: true}, clock) // a refused save (B.11)
+		}
 		if n.redial != nil && (m.Code == netproto.ErrRejoin || m.Code == netproto.ErrNotFound || m.Code == netproto.ErrMismatch) {
 			g.netGiveUp()
 		}
@@ -332,6 +343,7 @@ func (g *game) netAdvance(now time.Time, dt float64) {
 	}
 	g.sim.Update(dt)
 	n.ls.StepResync(n.you)
+	n.ls.StepSave(n.you)
 	g.syncSim()
 	if tick := g.sim.GameTicks(); tick != g.minimapTick {
 		g.minimapTick = tick

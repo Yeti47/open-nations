@@ -82,6 +82,11 @@ const (
 	MenuNetSessions
 	MenuNetCreate
 	MenuNetLobby
+	// MenuNetSave is the in-game name prompt of a server-side save,
+	// MenuNetSaves the session screen's list of the server's saves
+	// (B.11); the original cannot save a network game.
+	MenuNetSave
+	MenuNetSaves
 )
 
 // MenuButtonID identifies an interactive control on a menu or briefing screen.
@@ -138,6 +143,16 @@ const (
 	BtnNetStart
 	BtnNetShowSecret // the secret edit box's Show / Hide toggle
 	BtnNetPaste      // the server and secret edit boxes' Paste button
+	// Server-side saves (B.11): the save name field, the session
+	// screen's Load game, the saves list's Load and Delete, and a resume
+	// lobby's per-faction AI / wait toggle (+ faction 0..2).
+	BtnNetSaveName
+	BtnNetSaves
+	BtnNetLoad
+	BtnNetDelete
+	BtnNetSeat0
+	BtnNetSeat1
+	BtnNetSeat2
 	// Enhancements (port addition): Graphics > Enhancements,
 	// Control > Enhancements and their toggles.
 	BtnEnhancements
@@ -171,6 +186,9 @@ const (
 	ConfirmEndGame MenuConfirmAction = iota
 	ConfirmRestart
 	ConfirmDeleteSave // DV.tdb[324]
+	// ConfirmNetDeleteSave deletes a server-side save (B.11), with the
+	// same prompt.
+	ConfirmNetDeleteSave
 )
 
 // MenuState holds all presentation inputs for building and drawing an 800x600
@@ -180,9 +198,10 @@ type MenuState struct {
 	// ReturnScreen is where MenuLoad / MenuConfirm / MenuBriefing return on Back/No.
 	ReturnScreen MenuScreenID
 	InGame       bool // true when opened from pause (!= 0)
-	// NetGame: the in-game menu of a network game (no save, load or
-	// restart).
+	// NetGame: the in-game menu of a network game (no load or restart;
+	// saving only when NetSave: the server keeps saves, B.11).
 	NetGame bool
+	NetSave bool
 
 	// Languages are the valid installs' codes (assets.Install.Lang), in
 	// picker order; Language is the current one. Settings shows its
@@ -455,7 +474,7 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 	case MenuPause:
 		out.Buttons = []MenuButton{
 			{ID: BtnReadMission, Rect: image.Rect(230, 245, 565, 274), Label: tdb(243, "Read mission"), FontSize: 14, Align: AlignCenter},
-			{ID: BtnSaveGame, Rect: image.Rect(230, 290, 565, 320), Label: tdb(71, "Save game"), FontSize: 14, Align: AlignCenter, Disabled: st.NetGame},
+			{ID: BtnSaveGame, Rect: image.Rect(230, 290, 565, 320), Label: tdb(71, "Save game"), FontSize: 14, Align: AlignCenter, Disabled: st.NetGame && !st.NetSave},
 			{ID: BtnLoadGame, Rect: image.Rect(230, 320, 565, 350), Label: tdb(67, "Load game"), FontSize: 14, Align: AlignCenter, Disabled: st.NetGame},
 			{ID: BtnSettings, Rect: image.Rect(230, 350, 565, 380), Label: tdb(68, "Settings"), FontSize: 14, Align: AlignCenter},
 			{ID: BtnRestart, Rect: image.Rect(230, 395, 565, 425), Label: tdb(317, "Restart mission"), FontSize: 14, Align: AlignCenter, Disabled: st.NetGame},
@@ -468,13 +487,13 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 		switch st.ConfirmAction {
 		case ConfirmRestart:
 			prompt = tdb(316, "Are you sure that you want to restart the mission?")
-		case ConfirmDeleteSave:
+		case ConfirmDeleteSave, ConfirmNetDeleteSave:
 			prompt = tdb(324, "Do you really want to delete this Savegame?")
 		}
 		// The original puts [203] / [316] in a wrapped-text widget at
 		// (250,270)..(575,399), dv18pt, colour 0x345060.
 		label := MenuLabel{Rect: image.Rect(250, 270, 575, 399), Text: prompt, FontSize: 18, Color: menuColorNormal, Wrap: true}
-		if st.ConfirmAction == ConfirmDeleteSave {
+		if st.ConfirmAction == ConfirmDeleteSave || st.ConfirmAction == ConfirmNetDeleteSave {
 			label = MenuLabel{Rect: image.Rect(230, 270, 565, 360), Text: prompt, FontSize: 14, Align: AlignCenter, Color: menuColorHeading}
 		}
 		out.Labels = []MenuLabel{label}
@@ -588,7 +607,7 @@ func BuildMenuLayout(r *Renderer, st *MenuState) MenuLayout {
 		MenuControlEnhancements, MenuSoundEnhancements, MenuContentPacks:
 		buildSettingsMenu(&out, st, tdb, r.TextLang())
 
-	case MenuNetConnect, MenuNetSessions, MenuNetCreate, MenuNetLobby:
+	case MenuNetConnect, MenuNetSessions, MenuNetCreate, MenuNetLobby, MenuNetSave, MenuNetSaves:
 		buildNetMenu(r, &out, st, tdb)
 
 	case MenuLanguage:

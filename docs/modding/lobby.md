@@ -33,7 +33,13 @@ docker run -d -p 7480:7480 -v /etc/open-nations/secret:/run/secret:ro \
 ```
 
 Arguments after the image name are passed to the server. Behind a reverse
-proxy add `-trust-proxy`.
+proxy add `-trust-proxy`. To keep saved network games, give the server a
+directory on the image's `/data` volume:
+
+```sh
+docker run -d -p 7480:7480 -e OPEN_NATIONS_SECRET=choose-a-secret \
+    -v open-nations-data:/data ghcr.io/yeti47/open-nations-lobby -saves /data/saves
+```
 
 ### Flags
 
@@ -46,6 +52,9 @@ proxy add `-trust-proxy`.
 | `-max-lobbies` | 64 | lobbies at once |
 | `-max-conns` | 256 | connections at once |
 | `-grace` | 120s | how long a dropped player may rejoin before an AI takes over |
+| `-saves` | | directory for saved network games; without it players cannot save |
+| `-autosave` | 5m | how often a running game is saved automatically (`0` turns it off) |
+| `-max-saves` | 100 | most saves kept; a new save replaces the oldest autosave |
 
 Players must know the secret to connect. Clients send it only over an
 encrypted connection (`wss://`, `https://`) or to a server on the same
@@ -59,8 +68,16 @@ your name; they are stored in `port.json`, readable only by you. Create a
 session or join one, pick a faction and mark yourself ready; the host starts
 the game.
 
-- Network games run at normal speed; F5–F7, cheats and saving are single
+- Network games run at normal speed; F5–F7, cheats and F12 are single
   player only.
+- On a server started with `-saves`, *Save game* in the in-game menu saves
+  the running game on the server, and the server also saves it every few
+  minutes on its own. *Load game* on the session screen lists the saves:
+  loading one opens a lobby limited to the saved nations. Whoever joins picks
+  one of them (a player with the saved name gets their old nation). The host
+  chooses for every empty nation whether the computer plays it or the game
+  waits for a player, who can then join from the session list ("free
+  seat").
 - F1–F4 open the chat line; Pause pauses for everyone.
 - A player who loses the connection reconnects automatically and can rejoin
   the running game. After the grace period a computer player takes over their

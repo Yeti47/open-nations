@@ -49,8 +49,17 @@ type netSession struct {
 	// dial is the connection function (tests replace it).
 	dial func(ctx context.Context, server, secret string) (*netclient.Conn, error)
 	// rejoin is the start record of a game being rejoined from the
-	// session list, until its snapshot arrives (B.7).
+	// session list (or resumed from a save), until its snapshot arrives
+	// (B.7, B.11).
 	rejoin *netproto.Msg
+
+	// Server-side saves (B.11): the server keeps saves (welcome), the
+	// last saves list, and a resumed game's open seat being claimed
+	// (faction, lobby; no lobby: none).
+	storage    bool
+	saves      []netproto.SaveInfo
+	claim      int
+	claimLobby string
 }
 
 type dialResult struct {
@@ -124,7 +133,7 @@ func (a *app) openNetConnect() {
 func (a *app) openNetSessions() {
 	st := &ui.MenuState{Screen: ui.MenuNetSessions, HoverRow: -1, SaveSelected: -1}
 	if a.net != nil {
-		st.Net.Sessions = a.net.sessions
+		st.Net.Sessions, st.Net.Storage = a.net.sessions, a.net.storage
 	}
 	a.menu = st
 }
@@ -163,6 +172,8 @@ func netEditLimit(field ui.MenuButtonID) int {
 	switch field {
 	case ui.BtnNetServer, ui.BtnNetSecret:
 		return netServerMax
+	case ui.BtnNetSaveName:
+		return netproto.MaxSaveName
 	}
 	return netproto.MaxName
 }
@@ -175,6 +186,10 @@ func (a *app) netCommitEdit(st *ui.MenuState) {
 	st.Net.EditField, st.Net.EditText, st.Net.ShowSecret = ui.BtnNone, "", false
 	if field == ui.BtnNetSessionName {
 		st.Net.SessionName = text
+		return
+	}
+	if field == ui.BtnNetSaveName {
+		a.netSaveCommit(text)
 		return
 	}
 	if a.cfg == nil {
@@ -328,15 +343,20 @@ func (a *app) netMessage(m netproto.Msg) {
 	s := a.net
 	switch m.T {
 	case netproto.TWelcome:
+		s.storage = m.Storage
 		s.send(netproto.Msg{T: netproto.TList})
 		a.openNetSessions()
+	case netproto.TSaveList:
+		a.netSaveList(m.Saves)
 	case netproto.TLobbies:
 		s.sessions = s.sessions[:0]
 		for _, l := range m.Lobbies {
-			row := ui.NetSession{ID: l.ID, Name: netproto.UTF8ToLatin1(l.Name), Players: l.Players, Max: l.Max}
+			row := ui.NetSession{ID: l.ID, Name: netproto.UTF8ToLatin1(l.Name), Players: l.Players, Max: l.Max, OpenFaction: -1}
 			switch {
 			case a.netRejoinable(l):
 				row.Rejoin, row.RejoinLabel = true, i18n.Text(a.ui.TextLang(), i18n.NetRejoin)
+			case l.Started && len(l.Open) > 0:
+				row.OpenFaction, row.RejoinLabel = l.Open[0], i18n.Text(a.ui.TextLang(), i18n.NetOpenSeat)
 			case l.Started || l.Players >= l.Max:
 				continue
 			}
@@ -359,7 +379,8 @@ func (a *app) netMessage(m netproto.Msg) {
 	case netproto.TError:
 		a.netError(m)
 	case netproto.TStart:
-		if m.Rejoin {
+		if m.Rejoin || m.Resume != nil {
+			a.netSeat(m)
 			a.startNetRejoin(m)
 		} else {
 			a.startNetGame(m)
@@ -449,6 +470,27 @@ func (a *app) netLobby(m netproto.Msg) {
 		}
 	}
 	lb.CanStart = lb.Host && len(m.Slots) >= netproto.MinPlayers && ready == len(m.Slots)
+	if r := m.Resume; r != nil {
+		lb.Resume = &ui.NetResume{Save: netproto.UTF8ToLatin1(r.Save)}
+		for _, f := range r.AI {
+			if f >= 0 && f < 3 {
+				lb.Resume.AI[f] = true
+			}
+		}
+		lang := a.ui.TextLang()
+		for _, h := range r.Humans {
+			lb.Resume.Factions = append(lb.Resume.Factions, h.Faction)
+			if h.Faction < 0 || h.Faction > 2 {
+				continue
+			}
+			k := i18n.NetSeatWait
+			if lb.Resume.AI[h.Faction] {
+				k = i18n.NetSeatAI
+			}
+			who := ui.NetFactionName(tdb, h.Faction) + " (" + netproto.UTF8ToLatin1(h.Name) + ")"
+			lb.Resume.SeatLabels[h.Faction] = fmt.Sprintf(i18n.Text(lang, k), who)
+		}
+	}
 	st.Net.Lobby = lb
 }
 
@@ -488,7 +530,11 @@ func (a *app) netError(m netproto.Msg) {
 	case netproto.ErrNotFound:
 		st.Notice = a.ui.Label(103, "Not able to enter session!")
 	case netproto.ErrRejoin:
-		a.cfg.setTicket(nil) // the seat is gone (taken over, or the game ended)
+		if a.net.claimLobby != "" {
+			a.net.claimLobby = "" // a free seat someone else took (B.11): the stored ticket is another game's
+		} else {
+			a.cfg.setTicket(nil) // the seat is gone (taken over, or the game ended)
+		}
 		a.menuNotice(st, i18n.NetRejoinRefused, nil)
 	}
 	if st.Screen == ui.MenuNetSessions {
@@ -500,6 +546,9 @@ func (a *app) netError(m netproto.Msg) {
 // button to the shared switch.
 func (a *app) netButton(st *ui.MenuState, btn ui.MenuButtonID) bool {
 	s := a.net
+	if st.Screen == ui.MenuNetSave {
+		return a.netSaveButton(st, btn)
+	}
 	if st.NetEditing() {
 		switch btn {
 		case ui.BtnOK:
@@ -527,10 +576,30 @@ func (a *app) netButton(st *ui.MenuState, btn ui.MenuButtonID) bool {
 		default:
 			return false
 		}
+	case ui.MenuNetSaves:
+		switch btn {
+		case ui.BtnNetLoad:
+			if i := st.SaveSelected; i >= 0 && i < len(st.Net.Saves) {
+				s.send(netproto.Msg{T: netproto.TCreate, Save: st.Net.Saves[i].ID})
+				st.Net.Busy = true
+			}
+		case ui.BtnNetDelete:
+			if i := st.SaveSelected; i >= 0 && i < len(st.Net.Saves) {
+				a.menu = &ui.MenuState{Screen: ui.MenuConfirm, ReturnScreen: ui.MenuNetSaves,
+					ConfirmAction: ui.ConfirmNetDeleteSave, HoverRow: -1, Net: ui.NetMenu{SaveID: st.Net.Saves[i].ID}}
+			}
+		case ui.BtnBack:
+			a.openNetSessions()
+			s.send(netproto.Msg{T: netproto.TList})
+		default:
+			return false
+		}
 	case ui.MenuNetSessions:
 		switch btn {
 		case ui.BtnNetSearch:
 			s.send(netproto.Msg{T: netproto.TList})
+		case ui.BtnNetSaves:
+			a.openNetSaves()
 		case ui.BtnNetNew:
 			a.openNetCreate()
 		case ui.BtnBack:
@@ -567,6 +636,11 @@ func (a *app) netButton(st *ui.MenuState, btn ui.MenuButtonID) bool {
 		switch btn {
 		case ui.BtnNetFaction0, ui.BtnNetFaction1, ui.BtnNetFaction2:
 			s.send(netproto.Msg{T: netproto.TFaction, Faction: int(btn - ui.BtnNetFaction0)})
+		case ui.BtnNetSeat0, ui.BtnNetSeat1, ui.BtnNetSeat2:
+			if r := st.Net.Lobby.Resume; r != nil {
+				f := int(btn - ui.BtnNetSeat0)
+				s.send(netproto.Msg{T: netproto.TSeat, Faction: f, AI: !r.AI[f]})
+			}
 		case ui.BtnNetReady:
 			s.send(netproto.Msg{T: netproto.TReady, Ready: !st.Net.Lobby.Ready})
 		case ui.BtnNetStart:
@@ -592,6 +666,12 @@ func (a *app) netSessionRow(st *ui.MenuState, row int) {
 	}
 	st.SaveSelected = row
 	st.Net.Busy = true
+	if f := st.Net.Sessions[row].OpenFaction; f >= 0 {
+		// A resumed game's free seat (B.11): no ticket yet.
+		a.net.claim, a.net.claimLobby = f, st.Net.Sessions[row].ID
+		a.net.send(netproto.Msg{T: netproto.TRejoin, Lobby: st.Net.Sessions[row].ID, Faction: f})
+		return
+	}
 	if t := a.cfg.port.Rejoin; st.Net.Sessions[row].Rejoin && t != nil {
 		a.net.send(netproto.Msg{T: netproto.TRejoin, Lobby: t.Lobby, Slot: t.Slot, Ticket: t.Ticket})
 		return
@@ -658,7 +738,7 @@ func pastePressed() bool {
 
 func isNetScreen(s ui.MenuScreenID) bool {
 	switch s {
-	case ui.MenuNetConnect, ui.MenuNetSessions, ui.MenuNetCreate, ui.MenuNetLobby:
+	case ui.MenuNetConnect, ui.MenuNetSessions, ui.MenuNetCreate, ui.MenuNetLobby, ui.MenuNetSave, ui.MenuNetSaves:
 		return true
 	}
 	return false
@@ -684,8 +764,17 @@ func (a *app) netOf(g *game) *netSession {
 	return g.net.sess
 }
 
-// pauseMenu is the in-game menu; a network game disables saving,
-// loading and restarting.
+// pauseMenu is the in-game menu; a network game disables loading and
+// restarting, and saving unless the server keeps saves (B.11).
 func (a *app) pauseMenu() *ui.MenuState {
-	return &ui.MenuState{Screen: ui.MenuPause, InGame: true, HoverRow: -1, NetGame: a.paused != nil && a.paused.net != nil}
+	st := &ui.MenuState{Screen: ui.MenuPause, InGame: true, HoverRow: -1}
+	a.netPauseFlags(st)
+	return st
+}
+
+// netPauseFlags marks the in-game menu of a network game.
+func (a *app) netPauseFlags(st *ui.MenuState) {
+	if g := a.paused; g != nil && g.net != nil {
+		st.NetGame, st.NetSave = true, g.net.sess.storage && !g.net.stopped
+	}
 }

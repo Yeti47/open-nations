@@ -122,10 +122,10 @@ func (a *app) openPauseMenu() {
 	a.menu = &ui.MenuState{
 		Screen:   ui.MenuPause,
 		InGame:   true,
-		NetGame:  a.paused.net != nil,
 		HoverRow: -1,
 		InfSize:  8,
 	}
+	a.netPauseFlags(a.menu)
 }
 
 func (a *app) resumeGame() {
@@ -394,6 +394,8 @@ func (a *app) clickMenu(mx, my int) error {
 			a.askDeleteSave(st, st.SaveSlots[row])
 		case ui.MenuNetSessions:
 			a.netSessionRow(st, row)
+		case ui.MenuNetSaves:
+			st.SaveSelected = row
 		case ui.MenuSave:
 			st.SaveSelected = row
 			st.SaveEditActive = true
@@ -567,6 +569,10 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 			}
 		}
 	case ui.BtnSaveGame:
+		if a.paused != nil && a.paused.net != nil {
+			a.openNetSave()
+			break
+		}
 		a.openSaveMenu()
 	case ui.BtnRestart:
 		a.menu = &ui.MenuState{
@@ -585,6 +591,10 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 			HoverRow:      -1,
 		}
 	case ui.BtnYes:
+		if st.ConfirmAction == ui.ConfirmNetDeleteSave {
+			a.netDeleteSave(st.Net.SaveID)
+			break
+		}
 		if st.ConfirmAction == ui.ConfirmDeleteSave {
 			a.deleteSave(st)
 			break
@@ -601,6 +611,10 @@ func (a *app) triggerMenuButton(btn ui.MenuButtonID) error {
 			a.endGame()
 		}
 	case ui.BtnNo:
+		if st.ConfirmAction == ui.ConfirmNetDeleteSave {
+			a.openNetSaves()
+			break
+		}
 		if st.ConfirmAction == ui.ConfirmDeleteSave {
 			a.openDeleteMenu(st.ReturnScreen, st.InGame) // The original
 			break
@@ -905,6 +919,12 @@ func (a *app) Update() error {
 	}
 	if a.paused != nil && a.paused.net != nil {
 		a.paused.netBackground() // the others wait for this peer's turns
+		if n := a.paused.net; n.notice != "" && a.menu != nil && a.menu.Screen == ui.MenuPause {
+			a.menu.Notice = n.notice // a save's outcome (B.11)
+		}
+	}
+	if a.cur != nil && a.cur.net != nil {
+		a.cur.net.notice = "" // shown in the HUD
 	}
 	if a.cur == nil && a.net != nil {
 		a.pollNet()

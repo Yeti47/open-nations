@@ -58,6 +58,9 @@ func (p *rpeer) pump(t *testing.T, env sim.SnapshotEnv) {
 			if m.T == netproto.TResync {
 				p.ls.Resync(m)
 			}
+			if m.T == netproto.TSave && p.ls != nil {
+				p.ls.Save(m)
+			}
 			continue
 		case s, ok := <-p.conn.Snaps:
 			if !ok {
@@ -81,6 +84,7 @@ func (p *rpeer) pump(t *testing.T, env sim.SnapshotEnv) {
 	}
 	if p.ls != nil {
 		p.ls.StepResync(p.slot)
+		p.ls.StepSave(p.slot)
 	}
 }
 

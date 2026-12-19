@@ -21,7 +21,7 @@ const (
 )
 
 // maxSnapChunks bounds a snapshot (12 MiB compressed).
-const maxSnapChunks = 256
+const maxSnapChunks = netproto.MaxSnapChunks
 
 type lobby struct {
 	srv           *Server
@@ -49,6 +49,20 @@ type lobby struct {
 	startMsg  netproto.Msg
 	inject    []sim.Command // the server's commands for the next released turn
 	rs        *resync
+	names     []string // the seats' player names (a dropped seat's last)
+
+	// Server-side saves (B.11): the game's lineage id, the turn it
+	// started at (a resumed game's save turn), a resume lobby's save, its
+	// unclaimed wait seats, the save in flight, a save file being
+	// written, and the autosave's last turn and timer generation.
+	game     string
+	base     uint32
+	fromSave *resumeState
+	open     []bool
+	sv       *capture
+	writing  bool
+	autoTurn uint32
+	autoGen  int
 
 	// Running game.
 	loaded  []bool
@@ -123,6 +137,7 @@ func (l *lobby) add(c *client) {
 				l.host = i
 			}
 			l.faction[i], l.ready[i] = -1, false
+			l.preselect(i, c.name)
 			l.broadcastState()
 			return
 		}
@@ -161,6 +176,7 @@ func (l *lobby) remove(c *client, leave bool) {
 		return
 	}
 	l.rejoining[slot] = false
+	l.saveLost(slot)
 	if leave || !l.member[slot] {
 		l.member[slot], l.tickets[slot] = false, ""
 		l.broadcast(netproto.Msg{T: netproto.TLeft, Slot: slot, Host: l.host, Reason: netproto.ReasonLeave})
@@ -240,15 +256,15 @@ func (l *lobby) expire(slot, gen int) {
 // simply loads; in a game it waits for a resync's snapshot.
 func (l *lobby) rejoin(c *client, slot int) {
 	l.seats[slot], c.lobby, c.slot = c, l, slot
-	l.dropped[slot] = false
+	l.dropped[slot], l.names[slot] = false, c.name
 	l.graceGen[slot]++
-	m := l.startMsg
-	m.Ticket = l.tickets[slot]
 	if l.phase == phaseLoading {
 		l.loaded[slot] = false
-		c.msg(m)
+		l.sendStart(c, slot)
 		return
 	}
+	m := l.startMsg
+	m.Ticket = l.tickets[slot]
 	m.Rejoin, m.Turn, m.Host = true, l.next, l.host
 	l.rejoining[slot] = true
 	c.msg(m)
@@ -295,6 +311,9 @@ func (l *lobby) beginResync() {
 	}
 	if donor < 0 {
 		return
+	}
+	if l.sv != nil && l.sv.held {
+		l.saveFail()
 	}
 	rs := &resync{turn: l.next, donor: donor, targets: make([]bool, l.max), hashes: make([]string, l.max),
 		loaded: make([]bool, l.max)}
@@ -477,10 +496,14 @@ func (l *lobby) broadcastState() {
 		}
 	}
 	o := l.options
+	var ri *netproto.ResumeInfo
+	if l.fromSave != nil {
+		ri = l.fromSave.info()
+	}
 	for i, c := range l.seats {
 		if c != nil {
 			c.msg(netproto.Msg{T: netproto.TLobby, Lobby: l.id, Name: l.name, Host: l.host, Max: l.max,
-				Options: &o, Slots: slots, You: i})
+				Options: &o, Slots: slots, You: i, Resume: ri})
 		}
 	}
 }
@@ -493,7 +516,7 @@ func (l *lobby) control(c *client, m netproto.Msg) {
 			c.fail(netproto.ErrStarted, "game already started")
 			return
 		}
-		if m.Faction < 0 || m.Faction > 2 {
+		if m.Faction < 0 || m.Faction > 2 || l.fromSave != nil && !l.fromSave.factions()[m.Faction] {
 			c.fail(netproto.ErrBadRequest, "faction")
 			return
 		}
@@ -548,6 +571,10 @@ func (l *lobby) control(c *client, m netproto.Msg) {
 		}
 	case netproto.THash:
 		l.hash(c, m)
+	case netproto.TSave:
+		l.requestSave(c, m.Name)
+	case netproto.TSeat:
+		l.seatMode(c, m)
 	default:
 		c.fail(netproto.ErrBadRequest, "unknown message "+m.T)
 	}
@@ -579,10 +606,12 @@ func (l *lobby) start(c *client) {
 		}
 		humans = append(humans, netproto.Human{Faction: l.faction[i], Slot: i, Name: s.name})
 	}
-	l.started, l.phase = true, phaseLoading
-	l.loaded = make([]bool, l.max)
-	l.member, l.dropped, l.rejoining = make([]bool, l.max), make([]bool, l.max), make([]bool, l.max)
-	l.tickets, l.graceGen = make([]string, l.max), make([]int, l.max)
+	if l.fromSave != nil {
+		l.startResume(c)
+		return
+	}
+	l.initGame()
+	l.game = randomID()
 	seed, cluster := l.srv.cfg.Seed()
 	o := l.options
 	l.startMsg = netproto.Msg{T: netproto.TStart, Seed: seed, ClusterSeed: cluster, Options: &o, Humans: humans,
@@ -591,16 +620,24 @@ func (l *lobby) start(c *client) {
 		if s == nil {
 			continue
 		}
-		l.member[i], l.tickets[i] = true, randomTicket()
-		m := l.startMsg
-		m.Ticket = l.tickets[i] // the recipient's only
-		s.msg(m)
+		l.member[i], l.tickets[i], l.names[i] = true, randomTicket(), s.name
+		l.sendStart(s, i) // the ticket is the recipient's only
 	}
 	l.srv.cfg.Logf("lobby %s: started with %d players", l.id, len(humans))
 }
 
+// initGame sets up a started game's membership state.
+func (l *lobby) initGame() {
+	l.started, l.phase = true, phaseLoading
+	l.loaded = make([]bool, l.max)
+	l.member, l.dropped, l.rejoining = make([]bool, l.max), make([]bool, l.max), make([]bool, l.max)
+	l.tickets, l.graceGen = make([]string, l.max), make([]int, l.max)
+	l.names, l.open = make([]string, l.max), make([]bool, l.max)
+}
+
 // loadedBy is 0x51's barrier: when every player has loaded, turns 0 …
-// delay−1 are released empty. c is nil for a re-check after a player left.
+// delay−1 are released empty (a resumed game's save turn S … S+delay−1).
+// c is nil for a re-check after a player left.
 func (l *lobby) loadedBy(c *client) {
 	if l.phase != phaseLoading {
 		return
@@ -625,17 +662,22 @@ func (l *lobby) loadedBy(c *client) {
 	l.batches = map[uint32][][]sim.Command{}
 	l.have = map[uint32][]bool{}
 	l.hashes = map[uint32][]string{}
+	end := l.base + netproto.TurnDelay
 	for i := range l.expect {
-		l.expect[i] = netproto.TurnDelay
+		l.expect[i] = end
 	}
-	for t := uint32(0); t < netproto.TurnDelay; t++ {
+	for t := l.base; t < end; t++ {
 		var cmds []sim.Command
-		if t == 0 {
-			cmds, l.inject = l.inject, nil // a takeover during loading
+		if t == l.base {
+			cmds, l.inject = l.inject, nil // a takeover during loading or a resumed game's AI seats
 		}
 		l.release(t, cmds)
 	}
-	l.next = netproto.TurnDelay
+	l.next, l.autoTurn = end, end
+	if l.fromSave != nil {
+		l.fromSave.data = nil // a later rejoin reloads through a resync
+	}
+	l.armAutosave()
 	// A member that dropped while loading has no World: it rejoins
 	// through a resync of turn delay.
 	l.settle(-1)
@@ -646,6 +688,10 @@ func (l *lobby) loadedBy(c *client) {
 func (l *lobby) batch(c *client, data []byte) {
 	if len(data) > 0 && data[0] == netproto.FrameSnapUp {
 		l.snapUp(c, data)
+		return
+	}
+	if len(data) > 0 && data[0] == netproto.FrameSaveUp {
+		l.saveUp(c, data)
 		return
 	}
 	if (l.phase != phaseRunning && l.phase != phasePaused && l.phase != phaseResync) || !l.member[c.slot] || l.rejoining[c.slot] {
@@ -684,7 +730,7 @@ func (l *lobby) batch(c *client, data []byte) {
 
 // flush releases turns while every seated player's batch is in.
 func (l *lobby) flush() {
-	for l.phase == phaseRunning {
+	for l.phase == phaseRunning && !l.held() {
 		have := l.have[l.next]
 		if have == nil {
 			return
@@ -725,6 +771,10 @@ func (l *lobby) release(turn uint32, cmds []sim.Command) {
 func (l *lobby) hash(c *client, m netproto.Msg) {
 	if m.Resync {
 		l.resyncHash(c, m)
+		return
+	}
+	if m.Saving {
+		l.saveHash(c, m)
 		return
 	}
 	if !l.live(c.slot) {

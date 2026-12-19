@@ -35,6 +35,12 @@ type Config struct {
 	// Grace is how long a dropped player may rejoin before the AI takes
 	// its faction over; 0 is netproto.Grace seconds.
 	Grace time.Duration
+	// Saves is the directory of the server-side saves (empty: none);
+	// Autosave the autosave interval (0: none); MaxSaves bounds the
+	// store (0: 100).
+	Saves    string
+	Autosave time.Duration
+	MaxSaves int
 	// Seed draws the start seeds (nil: crypto/rand). Tests set it.
 	Seed func() (int32, uint32)
 	// Logf logs server events (nil: log.Printf).
@@ -59,6 +65,8 @@ const (
 type Server struct {
 	cfg Config
 	now func() time.Time
+
+	store *store // nil: no saves
 
 	mu      sync.Mutex
 	lobbies map[string]*lobby
@@ -94,8 +102,23 @@ func New(cfg Config) *Server {
 	if cfg.Logf == nil {
 		cfg.Logf = log.Printf
 	}
-	return &Server{cfg: cfg, now: time.Now, lobbies: map[string]*lobby{}, fails: map[string]*failState{}}
+	if cfg.MaxSaves <= 0 {
+		cfg.MaxSaves = 100
+	}
+	s := &Server{cfg: cfg, now: time.Now, lobbies: map[string]*lobby{}, fails: map[string]*failState{}}
+	if cfg.Saves != "" {
+		st, err := openStore(cfg.Saves, cfg.MaxSaves, cfg.Logf)
+		if err != nil {
+			cfg.Logf("lobby: saves disabled: %v", err)
+		} else {
+			s.store = st
+		}
+	}
+	return s
 }
+
+// Storage reports whether the server keeps saves (B.11).
+func (s *Server) Storage() bool { return s.store != nil }
 
 func randomSeeds() (int32, uint32) {
 	var b [8]byte
@@ -354,9 +377,18 @@ func (c *client) control(data []byte) {
 			}
 		}
 		c.hello, c.name, c.build, c.digest, c.packs = true, name, m.Build, m.Digest, m.Packs
-		c.msg(netproto.Msg{T: netproto.TWelcome, Proto: netproto.Version, ID: c.id})
+		c.msg(netproto.Msg{T: netproto.TWelcome, Proto: netproto.Version, ID: c.id, Storage: s.store != nil})
 	case netproto.TList:
 		c.msg(netproto.Msg{T: netproto.TLobbies, Lobbies: s.list()})
+	case netproto.TSaves:
+		c.msg(netproto.Msg{T: netproto.TSaveList, Saves: s.saveList(c)})
+	case netproto.TDelSave:
+		if s.store == nil || !s.store.remove(m.Save) {
+			c.fail(netproto.ErrNotFound, "no such save")
+			return
+		}
+		s.cfg.Logf("lobby: save %s deleted by %s", m.Save, c.id)
+		c.msg(netproto.Msg{T: netproto.TSaveList, Saves: s.saveList(c)})
 	case netproto.TCreate:
 		if c.lobby != nil {
 			c.fail(netproto.ErrState, "already in a lobby")
@@ -364,6 +396,10 @@ func (c *client) control(data []byte) {
 		}
 		if len(s.lobbies) >= s.cfg.MaxLobbies {
 			c.fail(netproto.ErrFull, "too many lobbies")
+			return
+		}
+		if m.Save != "" {
+			s.newResumeLobby(c, m)
 			return
 		}
 		name := strings.TrimSpace(m.Name)
@@ -403,6 +439,13 @@ func (c *client) control(data []byte) {
 		switch {
 		case l == nil || !l.started:
 			c.fail(netproto.ErrNotFound, "no such game")
+		case m.Ticket == "" && l.fromSave != nil:
+			// A resumed game's open wait seat (B.11).
+			if l.build != c.build || l.digest != c.digest {
+				c.mismatch(l)
+			} else if !l.claimOpen(c, m.Faction) {
+				c.fail(netproto.ErrRejoin, "no open seat")
+			}
 		case m.Slot < 0 || m.Slot >= l.max || !l.dropped[m.Slot] || l.tickets[m.Slot] == "" ||
 			subtle.ConstantTimeCompare([]byte(m.Ticket), []byte(l.tickets[m.Slot])) != 1:
 			c.fail(netproto.ErrRejoin, "no seat to rejoin")
@@ -443,8 +486,17 @@ func (c *client) drop(leave bool) {
 func (s *Server) list() []netproto.LobbyInfo {
 	out := make([]netproto.LobbyInfo, 0, len(s.lobbies))
 	for _, l := range s.lobbies {
-		out = append(out, netproto.LobbyInfo{ID: l.id, Name: l.name, Players: l.players(), Max: l.max, Started: l.started})
+		out = append(out, netproto.LobbyInfo{ID: l.id, Name: l.name, Players: l.players(), Max: l.max, Started: l.started,
+			Resume: l.fromSave != nil, Open: l.openFactions()})
 	}
 	sortLobbies(out)
 	return out
+}
+
+// saveList is the stored saves of c's game data.
+func (s *Server) saveList(c *client) []netproto.SaveInfo {
+	if s.store == nil {
+		return []netproto.SaveInfo{}
+	}
+	return s.store.list(c.digest)
 }

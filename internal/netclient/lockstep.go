@@ -13,6 +13,9 @@ type Sender interface {
 	SendBatch(turn uint32, cmds []sim.Command) error
 	Send(m netproto.Msg) error
 	SendSnapshot(turn uint32, raw []byte) error
+	// SendSave uploads a save's snapshot (B.11); it may pack and send in
+	// the background.
+	SendSave(turn uint32, raw []byte) error
 }
 
 // Lockstep drives a World from released turns. Turn T covers ticks
@@ -39,6 +42,10 @@ type Lockstep struct {
 	// the donor, send the snapshot) once the World stands at its turn.
 	resync   *netproto.Msg
 	resynced bool // this resync's hash went out
+
+	// save is the server's pending save request (B.11): hash (and, as the
+	// donor, upload the snapshot) once the World stands at its turn.
+	save *netproto.Msg
 
 	// OnApply, if set, sees every applied command with its result.
 	OnApply func(c sim.Command, result int32)
@@ -122,8 +129,49 @@ func (l *Lockstep) Reload(s Snapshot, env sim.SnapshotEnv) (*sim.World, error) {
 		return nil, fmt.Errorf("netclient: snapshot at tick %d, want turn %d", w.Tick(), s.Turn)
 	}
 	l.bind(w)
-	l.resync = nil
+	l.resync, l.save = nil, nil
 	return w, l.out.Send(netproto.Msg{T: netproto.TLoaded})
+}
+
+// Save takes the server's save request (B.11).
+func (l *Lockstep) Save(m netproto.Msg) { l.save = &m }
+
+// StepSave sends the save turn's hash, and the snapshot as the donor (you
+// is the own slot), once the World stands at the save turn; the server
+// holds that turn until the hashes are in. It reports whether they went
+// out.
+func (l *Lockstep) StepSave(you int) bool {
+	m := l.save
+	if m == nil {
+		return false
+	}
+	at := int64(m.Turn) * l.turnTicks
+	if l.w.Tick() > at {
+		l.save = nil // a reload moved past it: the server gave the save up
+		return false
+	}
+	if l.w.Tick() != at {
+		return false
+	}
+	l.save = nil
+	var raw []byte
+	var err error
+	if m.From == you {
+		raw, err = l.w.Snapshot()
+	}
+	if err == nil {
+		var h [32]byte
+		if h, err = l.w.StateHash(); err == nil {
+			err = l.out.Send(netproto.Msg{T: netproto.THash, Turn: m.Turn - 1, Hash: hex.EncodeToString(h[:]), Saving: true})
+		}
+	}
+	if err == nil && raw != nil {
+		err = l.out.SendSave(m.Turn, raw)
+	}
+	if err != nil && l.err == nil {
+		l.err = err
+	}
+	return true
 }
 
 // Rejoin is the rejoining player's side of a resync (B.7): the World from

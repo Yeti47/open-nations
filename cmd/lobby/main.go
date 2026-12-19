@@ -4,6 +4,7 @@
 //
 //	lobby -listen :7480 -secret-file /etc/open-nations/secret
 //	lobby -listen :7480 -tls-cert cert.pem -tls-key key.pem # secret in OPEN_NATIONS_SECRET
+//	lobby -saves /var/lib/open-nations/saves                # keep saved network games
 //
 // Without -tls-cert/-tls-key it serves plain HTTP and expects a TLS
 // reverse proxy in front (use -trust-proxy there); clients only send the
@@ -34,6 +35,9 @@ func main() {
 	maxLobbies := flag.Int("max-lobbies", 64, "most lobbies at once")
 	maxConns := flag.Int("max-conns", 256, "most connections at once")
 	grace := flag.Duration("grace", netproto.Grace*time.Second, "how long a dropped player may rejoin before the AI takes over")
+	saves := flag.String("saves", "", "directory of the saved network games (empty: players cannot save)")
+	autosave := flag.Duration("autosave", 5*time.Minute, "autosave interval of a running game with -saves (0: off)")
+	maxSaves := flag.Int("max-saves", 100, "most saves kept with -saves; the oldest autosave makes room")
 	versionFlag := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *versionFlag {
@@ -48,7 +52,16 @@ func main() {
 	if (*certFile == "") != (*keyFile == "") {
 		log.Fatal("lobby: -tls-cert and -tls-key go together")
 	}
-	srv := lobby.New(lobby.Config{Secret: secret, TrustProxy: *trustProxy, MaxLobbies: *maxLobbies, MaxConns: *maxConns, Grace: *grace})
+	if *saves != "" {
+		if err := checkSaveDir(*saves); err != nil {
+			log.Fatalf("lobby: -saves: %v", err)
+		}
+	}
+	srv := lobby.New(lobby.Config{Secret: secret, TrustProxy: *trustProxy, MaxLobbies: *maxLobbies, MaxConns: *maxConns, Grace: *grace,
+		Saves: *saves, Autosave: *autosave, MaxSaves: *maxSaves})
+	if srv.Storage() {
+		log.Printf("lobby: saves in %s (autosave every %s, at most %d)", *saves, *autosave, *maxSaves)
+	}
 	hs := &http.Server{Addr: *listen, Handler: srv, ReadHeaderTimeout: 10 * time.Second}
 	if *certFile != "" {
 		log.Printf("lobby: listening on %s (TLS)", *listen)
@@ -77,4 +90,19 @@ func readSecret(file string) (string, error) {
 		return "", fmt.Errorf("lobby: the secret must be at least %d bytes", lobby.MinSecret)
 	}
 	return s, nil
+}
+
+// checkSaveDir makes sure the save directory exists and is writable, so
+// a misconfigured volume fails at start rather than at the first save.
+func checkSaveDir(dir string) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".probe-*")
+	if err != nil {
+		return err
+	}
+	name := f.Name()
+	f.Close()
+	return os.Remove(name)
 }

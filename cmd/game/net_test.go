@@ -343,6 +343,7 @@ func drive(g *game, target int64) {
 	}
 	g.net.ls.AdvanceTo(target)
 	g.net.ls.StepResync(g.net.you)
+	g.net.ls.StepSave(g.net.you)
 }
 
 // TestNetworkGameRejoin: Bob's connection drops and his game reconnects

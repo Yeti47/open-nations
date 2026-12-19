@@ -1,4 +1,4 @@
-// Package netproto is the multiplayer wire protocol v1: JSON control
+// Package netproto is the multiplayer wire protocol: JSON control
 // messages in WebSocket text frames and binary turn frames carrying
 // sim.Command encodings. It does no networking.
 package netproto
@@ -12,8 +12,9 @@ import (
 	"github.com/Yeti47/open-nations/internal/sim"
 )
 
-// Version is the protocol version sent in hello and welcome.
-const Version = 1
+// Version is the protocol version sent in hello and welcome (2: the
+// server-side saves of B.11).
+const Version = 2
 
 // Path is the WebSocket endpoint.
 const Path = "/v1/ws"
@@ -36,6 +37,10 @@ const (
 	Grace = 120
 	// MaxSnapChunk is the most snapshot bytes in one frame.
 	MaxSnapChunk = 48 << 10
+	// MaxSnapChunks bounds a snapshot or save (12 MiB compressed).
+	MaxSnapChunks = 256
+	// MaxSaveName is the longest save name in characters.
+	MaxSaveName = 40
 )
 
 // Control message types.
@@ -52,17 +57,23 @@ const (
 	TLoaded  = "loaded"
 	THash    = "hash"
 	TPause   = "pause"  // the Pause key: pause true / false (DV.tdb 199/200)
-	TRejoin  = "rejoin" // lobby, slot, ticket: back into a started game (B.7)
+	TRejoin  = "rejoin" // lobby, slot, ticket: back into a started game (B.7); lobby, faction: an open seat (B.11)
+	TSave    = "save"   // client: name; server: turn, from (the donor) (B.11)
+	TSaves   = "saves"  // the stored saves of the client's game data
+	TDelSave = "delsave"
+	TSeat    = "seat" // faction, ai: the host sets an empty faction of a resume lobby
 
-	TWelcome = "welcome"
-	TError   = "error"
-	TLobbies = "lobbies"
-	TLobby   = "lobby"
-	TDesync  = "desync"
-	TLeft    = "left"
-	TPaused  = "paused"
-	TResumed = "resumed"
-	TResync  = "resync" // turn, from (the donor): run to turn·turn_ticks, hash, reload (B.7)
+	TWelcome  = "welcome"
+	TError    = "error"
+	TLobbies  = "lobbies"
+	TLobby    = "lobby"
+	TDesync   = "desync"
+	TLeft     = "left"
+	TPaused   = "paused"
+	TResumed  = "resumed"
+	TResync   = "resync" // turn, from (the donor): run to turn·turn_ticks, hash, reload (B.7)
+	TSaved    = "saved"  // id, name, auto, fail: a save was stored or abandoned (B.11)
+	TSaveList = "savelist"
 )
 
 // Error codes.
@@ -76,6 +87,8 @@ const (
 	ErrNotReady   = "not_ready"
 	ErrState      = "state"
 	ErrRejoin     = "rejoin" // no dropped seat with that ticket (B.7)
+	ErrBusy       = "busy"   // a save cannot start now (B.11)
+	ErrNoStorage  = "no_storage"
 )
 
 // ValidText reports whether s is a name or chat line the protocol
@@ -138,20 +151,47 @@ type Slot struct {
 	Ready   bool   `json:"ready"`
 }
 
-// LobbyInfo is one row of the lobby list.
+// LobbyInfo is one row of the lobby list. Open lists the factions of a
+// started resumed game's unclaimed wait seats (B.11).
 type LobbyInfo struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Players int    `json:"players"`
 	Max     int    `json:"max"`
 	Started bool   `json:"started"`
+	Resume  bool   `json:"resume,omitempty"`
+	Open    []int  `json:"open,omitempty"`
 }
 
-// Human is a human player of a started game.
+// Human is a human player of a started game; Away marks a resumed
+// game's empty seat (B.11).
 type Human struct {
 	Faction int    `json:"faction"`
 	Slot    int    `json:"slot"`
 	Name    string `json:"name"`
+	Away    bool   `json:"away,omitempty"`
+}
+
+// SaveInfo is one stored save (B.11). Created is in Unix seconds; Humans
+// are the save's human factions and names (Slot unused).
+type SaveInfo struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Lobby   string  `json:"lobby"`
+	Created int64   `json:"created"`
+	Turn    uint32  `json:"turn"`
+	Auto    bool    `json:"auto,omitempty"`
+	Humans  []Human `json:"humans"`
+	Options Options `json:"options"`
+}
+
+// ResumeInfo is a resume lobby's save (B.11): its name and turn, the
+// saved humans and the factions the host set to AI (the others wait).
+type ResumeInfo struct {
+	Save   string  `json:"save"`
+	Turn   uint32  `json:"turn"`
+	Humans []Human `json:"humans"`
+	AI     []int   `json:"ai,omitempty"`
 }
 
 // Msg is every control message; T selects the fields that apply.
@@ -206,11 +246,24 @@ type Msg struct {
 	Turn   uint32 `json:"turn,omitempty"`
 	Hash   string `json:"hash,omitempty"`
 	Resync bool   `json:"resync,omitempty"`
+	Saving bool   `json:"saving,omitempty"` // the hash of a save's turn (B.11)
 
 	// pause / paused / left
 	Pause  bool   `json:"pause,omitempty"`
 	Reason string `json:"reason,omitempty"`
 	Grace  int    `json:"grace,omitempty"` // paused (disconnect): seconds to rejoin
+
+	// Server-side saves (B.11). Storage: welcome's flag that the server
+	// keeps saves. Save: create's save id (a resume lobby). Resume: a
+	// resume lobby's save, in lobby and start. Auto / Fail: saved's kind
+	// and outcome. AI: seat's choice. Saves: savelist.
+	Storage bool        `json:"storage,omitempty"`
+	Save    string      `json:"save,omitempty"`
+	Resume  *ResumeInfo `json:"resume,omitempty"`
+	Auto    bool        `json:"auto,omitempty"`
+	Fail    bool        `json:"fail,omitempty"`
+	AI      bool        `json:"ai,omitempty"`
+	Saves   []SaveInfo  `json:"saves,omitempty"`
 }
 
 // Pause and leave reasons.
@@ -246,6 +299,7 @@ const (
 	FrameTurn     byte = 0x02 // server → client: a released turn
 	FrameSnapUp   byte = 0x03 // donor → server: a snapshot chunk (B.7)
 	FrameSnapDown byte = 0x04 // server → client: a snapshot chunk
+	FrameSaveUp   byte = 0x05 // donor → server: a save's snapshot chunk (B.11)
 )
 
 // SnapChunk is one frame of a compressed rejoin snapshot.
@@ -255,8 +309,8 @@ type SnapChunk struct {
 	Data         []byte
 }
 
-// EncodeSnap writes a snapshot chunk frame of kind FrameSnapUp or
-// FrameSnapDown.
+// EncodeSnap writes a snapshot chunk frame of kind FrameSnapUp,
+// FrameSnapDown or FrameSaveUp.
 func EncodeSnap(kind byte, c SnapChunk) []byte {
 	b := binary.LittleEndian.AppendUint32([]byte{kind}, c.Turn)
 	b = binary.LittleEndian.AppendUint16(b, c.Index)
