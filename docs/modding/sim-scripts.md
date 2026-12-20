@@ -5,9 +5,9 @@ a small Python-like language, that react to game events and change the game
 through a narrow set of actions. Scripts are deterministic: in a network game
 every player runs them on the same events in the same order, on any machine.
 
-The example [`heavy_archers/scripts/veterans.star`](../examples/packs/heavy_archers/scripts/veterans.star)
+The [`heavy_archers/scripts/veterans.star`](../../content-packs/heavy_archers/scripts/veterans.star) script
 plays a horn when a Heavy archer is trained and slowly heals wounded ones.
-The [`regeneration`](../examples/packs/regeneration/scripts/regen.star) pack
+The [`regeneration`](../../content-packs/regeneration/scripts/regen.star) pack
 lets every unit out of battle regain 1 HP every 15 seconds; its store
 remembers each unit's last HP to tell whether it was hit lately.
 

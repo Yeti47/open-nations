@@ -1,6 +1,6 @@
-# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model
-# rendered by bake.go in the game's projection (-unit -height 40: the walk
-# at 8 facings x 8 frames, and the icon). The model was made with Meshy
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model rendered
+# by ../../tools/bake.go in the game's projection (-unit -height 40: the
+# walk at 8 facings x 8 frames, and the icon). The model was made with Meshy
 # from a text description of the faction's look (a stocky blue lizard-like
 # humanoid): geometry Meshy 7.5 in a T-pose, task
 # 01a29271-e4ee-71f3-9d1a-2d8f740cc329; texture Meshy 7, task

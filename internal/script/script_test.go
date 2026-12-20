@@ -607,7 +607,7 @@ func TestScriptCrossArch(t *testing.T) {
 // spawned hurt heals on the recover tick.
 func TestExampleScripts(t *testing.T) {
 	_, dir := installTables(t)
-	root := filepath.Join(testdata.Root(), "docs", "examples", "packs")
+	root := filepath.Join(testdata.Root(), "content-packs")
 	res, err := applyPacks(t, root, "heavy_archers")
 	if err != nil {
 		t.Fatal(err)
@@ -649,7 +649,7 @@ func TestExampleScripts(t *testing.T) {
 // and a new hit stops it for that long again.
 func TestRegenerationScript(t *testing.T) {
 	_, dir := installTables(t)
-	root := filepath.Join(testdata.Root(), "docs", "examples", "packs")
+	root := filepath.Join(testdata.Root(), "content-packs")
 	res, err := applyPacks(t, root, "regeneration")
 	if err != nil {
 		t.Fatal(err)

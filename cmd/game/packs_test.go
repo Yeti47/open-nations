@@ -18,7 +18,7 @@ import (
 	"github.com/Yeti47/open-nations/internal/ui"
 )
 
-func examplePacks() string { return filepath.Join(testdata.Root(), "docs", "examples", "packs") }
+func examplePacks() string { return filepath.Join(testdata.Root(), "content-packs") }
 
 func needInstall(t *testing.T) string {
 	t.Helper()

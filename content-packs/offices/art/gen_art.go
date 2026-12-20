@@ -2,11 +2,11 @@
 
 // gen_art builds the offices pack's building art from the three finished
 // pictures in raw/ (generated from text descriptions; no original art was
-// used as input). A raw/<name>_render.png, a 3D model rendered by bake.go,
-// is already on the canvas and is taken as it is, and so are its
-// construction stages raw/<name>_stages.png; otherwise raw/<name>.png (a
-// PixelLab picture) is fitted onto the canvas and its stages are cut from
-// it. Run from this folder:
+// used as input). A raw/<name>_render.png, a 3D model rendered by
+// ../../tools/bake.go, is already on the canvas and is taken as it is, and
+// so are its construction stages raw/<name>_stages.png; otherwise
+// raw/<name>.png (a PixelLab picture) is fitted onto the canvas and its
+// stages are cut from it. Run from this folder:
 //
 //	go run gen_art.go
 //

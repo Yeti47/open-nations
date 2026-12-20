@@ -1,6 +1,6 @@
 # Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model
-# rendered in the game's projection by the offices pack's bake.go
-# (docs/examples/packs/offices/art/bake.go). The model was made with Meshy
+# rendered in the game's projection by content-packs/tools/bake.go, run
+# from this folder. The model was made with Meshy
 # from a text description of the faction's look (a tanned Amazon warrior in
 # golden bronze armour with a red-crested helmet and a quiver); no original
 # art was used as input. Geometry Meshy 7.5 in a T-pose, task

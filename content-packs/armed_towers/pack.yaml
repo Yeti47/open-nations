@@ -1,9 +1,9 @@
-# Example content pack (docs/modding/content-packs.md, "Building weapons"),
+# Content pack (docs/modding/content-packs.md, "Building weapons"),
 # port-authored. Look-out towers of every nation shoot at enemies in reach,
 # so a city can hold off a wave of Hunters without training Hunters of its
 # own. The computer players build Look-out towers too, so they get armed
 # towers as well. Run:
-#   go run ./cmd/game -packsdir docs/examples/packs -packs armed_towers
+#   go run ./cmd/game -packsdir content-packs -packs armed_towers
 id: armed_towers
 name: Armed look-out towers
 version: 1.0.0

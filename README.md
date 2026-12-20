@@ -130,10 +130,15 @@ sends the secret over `wss://`, or to a server on the same machine. See
 - [Content packs](docs/modding/content-packs.md): YAML overrides and new
   records, PNG art, WAV sounds, text.
 - [Sim scripts](docs/modding/sim-scripts.md): Starlark hooks and actions.
-- Two example packs: [docs/examples/packs](docs/examples/packs).
+- The project's own packs are in [content-packs](content-packs):
+  `offices` (a gold income per nation: a new building and its resident
+  unit), `heavy_archers` (a new unit, weapon and research), `armed_towers`
+  (Look-out towers that shoot), `regeneration` (units heal out of battle)
+  and `bow_rebalance` (value overrides only). Copy a pack's folder into
+  your packs folder, or run them in place:
 
 ```sh
-go run ./cmd/game -packsdir docs/examples/packs -packs heavy_archers
+go run ./cmd/game -packsdir content-packs -packs heavy_archers
 ```
 
 ## Project layout

@@ -5,11 +5,12 @@ unit and building values, weapons, research, text, and new units, buildings,
 weapons and research with their own PNG art and WAV sounds. Packs can also
 ship [sim scripts](sim-scripts.md).
 
-Four complete examples are in [`docs/examples/packs`](../examples/packs):
+The project's own packs are in [`content-packs`](../../content-packs):
 `bow_rebalance` (overrides only), `heavy_archers` (a new unit, weapon and
 research, PNG art, sounds and a script), `armed_towers` (Look-out towers
-that shoot, see [Building weapons](#building-weapons)) and `regeneration`
-(a script that heals units out of battle).
+that shoot, see [Building weapons](#building-weapons)), `regeneration` (a
+script that heals units out of battle) and `offices` (buildings with their
+own resident units that earn gold, see [Residents](#residents)).
 
 ## Installing and enabling packs
 
@@ -23,7 +24,7 @@ For one run, `-packs a,b` replaces the list (`-packs off` disables all) and
 `-packsdir DIR` reads packs from another folder:
 
 ```sh
-go run ./cmd/game -packsdir docs/examples/packs -packs heavy_archers
+go run ./cmd/game -packsdir content-packs -packs heavy_archers
 ```
 
 Packs apply when a session starts (new mission, loaded save, network game),
@@ -173,7 +174,7 @@ the object is no longer one of its base, and a unit with it answers only a
 building that asks for it by name.
 
 ```yaml
-# The offices example pack (docs/examples/packs/offices)
+# The offices pack (content-packs/offices)
 new:
   clerk:
     extends: pimmons.scholar

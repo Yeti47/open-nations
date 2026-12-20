@@ -1,9 +1,9 @@
 # Pack art (docs/modding/content-packs.md, "Art (PNG)"). The finished
-# picture raw/office_render.png is a 3D model rendered by bake.go in the
-# game's projection (no flags). The model was made with Meshy from a text
-# description of the faction's building style, with a blue roof to set it
-# apart from the Pimmons houses (geometry Meshy 7.5, task
-# 01a29229-b076-7062-976a-52a41559926a; texture Meshy 7, task
+# picture raw/office_render.png is a 3D model rendered by
+# ../../tools/bake.go in the game's projection (no flags). The model was
+# made with Meshy from a text description of the faction's building style,
+# with a blue roof to set it apart from the Pimmons houses (geometry Meshy
+# 7.5, task 01a29229-b076-7062-976a-52a41559926a; texture Meshy 7, task
 # 01a29230-2b64-7170-90c7-2eae0f4f682c); no original art was used as input.
 # The .glb is not in the pack. bake.go -stages also rendered the
 # construction stages raw/office_stages.png: stage 0 is the model's

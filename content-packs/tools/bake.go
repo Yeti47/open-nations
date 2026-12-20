@@ -1,14 +1,16 @@
 //go:build ignore
 
-// bake renders a textured 3D model (a binary glTF, .glb) into a building
-// picture in the game's projection, the way the original's art was
-// pre-rendered: an orthographic camera whose ground cells come out as the
-// 64 x 44 diamonds of the map, one key light from the upper left with soft
-// shadows, a sky/ground ambient darkened where the model hides the sky (the
-// soft corners of a radiosity render) and a little gloss. Run from this
-// folder:
+// bake renders a textured 3D model (a binary glTF, .glb) into a content
+// pack's building picture or unit sheet in the game's projection, the way
+// the original's art was pre-rendered: an orthographic camera whose ground
+// cells come out as the 64 x 44 diamonds of the map, one key light from the
+// upper left with soft shadows, a sky/ground ambient darkened where the
+// model hides the sky (the soft corners of a radiosity render) and a little
+// gloss. It serves every pack in content-packs/; each art YAML records the
+// flags it was baked with. Run from the pack's art folder, for example
+// content-packs/offices/art:
 //
-//	go run bake.go -glb office.glb -out raw/office_render.png \
+//	go run ../../tools/bake.go -glb office.glb -out raw/office_render.png \
 //	    -stages raw/office_stages.png
 //
 // -stages also writes the 10 construction stages in one row: frame 0 is
@@ -22,7 +24,7 @@
 // samples of one loop each, scaled to -height pixels and standing on
 // -anchor in each -frame; -icon also writes its 45 x 45 panel icon:
 //
-//	go run bake.go -unit -glb clerk_walk.glb -out clerk_walk.png \
+//	go run ../../tools/bake.go -unit -glb clerk_walk.glb -out clerk_walk.png \
 //	    -icon clerk_icon.png -height 40
 //
 // A one-shot action (a shot) is sampled over -window t0,t1 seconds, first
@@ -31,8 +33,8 @@
 // -bow puts a bow, built here, into a Mixamo rig's left hand (bowProp):
 // the heavy archers pack's shot, for example:
 //
-//	go run bake.go -unit -bow -bowaim 3 -bind -turn 90 -glb shot.glb \
-//	    -out heavy_archer_shot.png -height 46 -frame 64x60 -anchor 32,56 \
+//	go run ../../tools/bake.go -unit -bow -bowaim 3 -bind -turn 90 \
+//	    -glb shot.glb -out heavy_archer_shot.png -height 46 -frame 64x60 -anchor 32,56 \
 //	    -times 1.3,1.55,1.8,2.05,2.3,2.6,3.6,4.0,4.2,4.4,4.65,4.95
 //
 // Sets of one unit share one hotspot, so bake each with -bind: the size
@@ -44,7 +46,8 @@
 //
 // The model is scaled so that its base (the lowest tenth of its height)
 // fills the 2 x 2 footprint and stands with the footprint's bottom corner on
-// the canvas hotspot; gen_art.go then takes the picture as it is. -rot turns
+// the canvas hotspot; the offices pack's gen_art.go then takes the picture
+// as it is. -rot turns
 // the model by quarter turns about the vertical before that, to choose
 // which side faces the viewer (glTF's front, +Z, is the lit lower-left
 // face).

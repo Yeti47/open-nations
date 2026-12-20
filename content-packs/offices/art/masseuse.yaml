@@ -1,0 +1,17 @@
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model rendered
+# by ../../tools/bake.go in the game's projection (-unit -height 40 -frame
+# 40x48 -anchor 20,46: the walk at 8 facings x 8 frames, and the icon). The
+# model was made with Meshy from a text description of the faction's look (a
+# slim tanned jungle woman, here in rose-pink spa cloth): geometry Meshy 7.5
+# in a T-pose, task 01a29288-e9cf-7595-8e6f-a296d2d4ec1c; texture Meshy 7,
+# task 01a2928a-9302-722d-a9b6-217030265bdd; rig and walk animation, task
+# 01a2928b-7abc-7670-baba-9cade37e445a. No original art was used as input.
+# The .glb is not in the pack. raw/masseuse_walk_pixellab.png and
+# raw/masseuse_icon_pixellab.png are the earlier PixelLab pictures.
+#
+# The Scholar this unit extends has one display set, walk (MG), so the art
+# has exactly that: 8 rows MG0..MG7 clockwise from north, 8 frames each.
+hotspot: [20, 58]          # the ground anchor in frame pixels (feet + 12)
+icon: masseuse_icon.png
+sets:
+  walk: {sheet: masseuse_walk.png, frame: [40, 48], frames: 8}

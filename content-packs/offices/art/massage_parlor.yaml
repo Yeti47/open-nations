@@ -1,8 +1,8 @@
 # Pack art (docs/modding/content-packs.md, "Art (PNG)"). The finished
-# picture raw/massage_parlor_render.png is a 3D model rendered by bake.go in
-# the game's projection (-sat 1.15). The model was made with Meshy from a
-# text description of the faction's log cabins, with a curtained veranda to
-# set it apart (geometry Meshy 7.5, task
+# picture raw/massage_parlor_render.png is a 3D model rendered by
+# ../../tools/bake.go in the game's projection (-sat 1.15). The model was
+# made with Meshy from a text description of the faction's log cabins, with
+# a curtained veranda to set it apart (geometry Meshy 7.5, task
 # 01a29238-e714-758e-80ef-8abfe90c6362; texture Meshy 7, task
 # 01a2923a-9da2-73b9-a20f-af45afac0eab); no original art was used as input.
 # The .glb is not in the pack. bake.go -stages also rendered the

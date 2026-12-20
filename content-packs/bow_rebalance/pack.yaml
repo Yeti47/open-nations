@@ -1,4 +1,4 @@
-# Example content pack (docs/modding/content-packs.md), port-authored.
+# Content pack (docs/modding/content-packs.md), port-authored.
 # Copy this folder into <user data dir>/open-nations/Packs/ and enable it
 # under Settings > Content packs, or run: go run ./cmd/game -packs bow_rebalance
 id: bow_rebalance

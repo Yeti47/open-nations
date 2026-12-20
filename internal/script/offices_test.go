@@ -28,7 +28,7 @@ func TestOfficesPack(t *testing.T) {
 		{"SAVEGAME.031", 2, "offices.blackmarket", "offices.fence", "offices.smuggling", 12},
 	} {
 		t.Run(c.building, func(t *testing.T) {
-			res, err := applyPacks(t, filepath.Join(testdata.Root(), "docs", "examples", "packs"), "offices")
+			res, err := applyPacks(t, filepath.Join(testdata.Root(), "content-packs"), "offices")
 			if err != nil {
 				t.Fatal(err)
 			}

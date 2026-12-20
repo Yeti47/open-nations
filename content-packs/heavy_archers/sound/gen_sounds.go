@@ -1,6 +1,6 @@
 //go:build ignore
 
-// gen_sounds synthesizes the example pack's sounds, port-authored, with
+// gen_sounds synthesizes the pack's sounds, port-authored, with
 // no original audio as input. Run from this folder:
 //
 //	go run gen_sounds.go

@@ -1,0 +1,22 @@
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). The finished
+# picture raw/blackmarket_render.png is a 3D model rendered by
+# ../../tools/bake.go in the game's projection (-fill 1.25: the round dome
+# fills a circle inside the footprint). The model was made with Meshy from a
+# text description of the faction's woven domes, with a market stall to set
+# it apart (geometry Meshy 7.5, task 01a29238-dc6c-73cd-8c33-d1a38b851f5b;
+# texture Meshy 7, task 01a2923b-8d40-701c-a5a0-4beb95a32127); no original
+# art was used as input. The .glb is not in the pack. bake.go -stages also
+# rendered the construction stages raw/blackmarket_stages.png: stage 0 is
+# the model's foundation (cut off at a tenth of its height), the others rise
+# evenly from it. gen_art.go lays them out as the site sheet with nothing
+# else on it (no plot, stakes or scaffold: the original's sites have none)
+# and reduces the picture into the icon. raw/blackmarket.png is the earlier
+# PixelLab picture, used only when the render is missing.
+#
+# The canvas is 192x184 for the site and the finished picture; the hotspot
+# is the bottom corner of the 2x2 footprint. No door layer: the building
+# draws no door animation.
+hotspot: [96, 176]
+icon: blackmarket_icon.png
+site:     {sheet: blackmarket_site.png, frame: [192, 184], frames: 10}
+finished: {image: blackmarket.png}

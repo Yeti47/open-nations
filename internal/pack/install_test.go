@@ -162,10 +162,10 @@ func TestOriginalValuesAccepted(t *testing.T) {
 	_ = assets.WeaponHeal
 }
 
-// TestExamplePackLoads applies docs/examples/packs to both
+// TestExamplePackLoads applies content-packs to both
 // installs.
 func TestExamplePackLoads(t *testing.T) {
-	root := filepath.Join(testdata.Root(), "docs", "examples", "packs")
+	root := filepath.Join(testdata.Root(), "content-packs")
 	found := Discover(root)
 	if len(found) == 0 {
 		t.Fatal("no example pack")
