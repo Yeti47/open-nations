@@ -37,3 +37,30 @@ func TestStandaloneLeavesRoleUnion(t *testing.T) {
 		t.Error("a chain through a standalone link reaches only the standalone object")
 	}
 }
+
+// TestUniqueRoot: a unique clone counts with its base, a standalone clone
+// (and what extends it) only with itself.
+func TestUniqueRoot(t *testing.T) {
+	const bank = 49
+	odb := NewODB([]ODBObject{
+		{Layer: 1, Slot: bank, Kind: 1, Flags: FlagUnique},
+		{Layer: 1, Slot: 256, Kind: 1, Custom: true, Role: bank, Extends: bank, Standalone: true, Flags: FlagUnique},
+		{Layer: 1, Slot: 257, Kind: 1, Custom: true, Role: bank, Extends: bank, Flags: FlagUnique},
+		{Layer: 1, Slot: 258, Kind: 1, Custom: true, Role: bank, Extends: 256, Flags: FlagUnique},
+	})
+	for slot, want := range map[int]int{bank: bank, 256: 256, 257: bank, 258: 256} {
+		if got := odb.UniqueRoot(slot); got != want {
+			t.Errorf("UniqueRoot(%d) = %d, want %d", slot, got, want)
+		}
+	}
+	c := &CityState{}
+	c.AddToSlot(bank, 7)
+	if !odb.AlreadyBuilt(c, 257) || odb.AlreadyBuilt(c, 256) || odb.AlreadyBuilt(c, 258) {
+		t.Error("a Bank blocks its plain clone only")
+	}
+	c = &CityState{}
+	c.AddToSlot(258, 9)
+	if !odb.AlreadyBuilt(c, 256) || odb.AlreadyBuilt(c, bank) || odb.AlreadyBuilt(c, 257) {
+		t.Error("a clone below a standalone link blocks the standalone object only")
+	}
+}

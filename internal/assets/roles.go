@@ -119,3 +119,28 @@ func gridSlot(odb *ODB, layer, slot int) bool {
 	o, ok := odb.Custom(slot)
 	return ok && o.Layer == layer
 }
+
+// FlagUnique is the .odb +0xB8 bit of a building a city may have only one
+// of (sites included).
+const FlagUnique = 2
+
+// UniqueRoot is the slot in whose role union a unique building is counted:
+// its role, or the nearest standalone object (counts_as_base: false) on its
+// extends chain. A clone and its base exclude each other; a standalone clone
+// is unique on its own, beside its base.
+func (o *ODB) UniqueRoot(slot int) int {
+	for i := 0; i < 1024; i++ { // chains are acyclic; the bound only guards
+		c, ok := o.Custom(slot)
+		if !ok || c.Standalone {
+			return slot
+		}
+		slot = c.Extends
+	}
+	return slot
+}
+
+// AlreadyBuilt reports whether c lists a building that a unique building
+// stored under slot is counted with.
+func (o *ODB) AlreadyBuilt(c *CityState, slot int) bool {
+	return o.RoleCount(c, o.UniqueRoot(slot)) != 0
+}

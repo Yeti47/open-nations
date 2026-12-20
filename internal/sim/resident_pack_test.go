@@ -132,6 +132,43 @@ func TestPackResidentStaffsOffice(t *testing.T) {
 	}
 }
 
+// TestPackUniqueFlag: the Office inherits the Bank's one-per-city flag,
+// counted on its own (it is standalone), and a pack's unique: false
+// (clearing the flag) lets a city place a second one.
+func TestPackUniqueFlag(t *testing.T) {
+	w, p, c, _ := officeWorld(t)
+	if s := w.BuildStatus(p, c, SlotBank); s == BuildUnique {
+		t.Error("a standalone Office blocks the city's Bank")
+	}
+	obj, _ := w.object(int(p.ID), testOffice)
+	if obj.Flags&assets.FlagUnique == 0 {
+		t.Skip("the Bank is not unique in this install")
+	}
+	if s := w.BuildStatus(p, c, testOffice); s != BuildUnique {
+		t.Fatalf("second unique Office: status %d, want %d", s, BuildUnique)
+	}
+	recs := w.roles.Objects()
+	for i := range recs {
+		if recs[i].Slot == testOffice {
+			recs[i].Flags &^= assets.FlagUnique
+		}
+	}
+	w.SetResearchTables(w.idb, assets.NewODB(recs))
+	if s := w.BuildStatus(p, c, testOffice); s == BuildUnique {
+		t.Fatal("unique: false still refuses a second Office")
+	}
+	th, _ := w.save.EntityByID(uint16(c.Slot(assets.SlotTownHall)[0]))
+	for _, d := range rings(20) {
+		if _, ok := w.PlaceBuilding(int(p.ID), testOffice, th.X+d.X, th.Y+d.Y); ok {
+			if n := len(c.Slot(testOffice)); n != 2 {
+				t.Fatalf("%d Offices listed, want 2", n)
+			}
+			return
+		}
+	}
+	t.Fatal("no cell for a second Office")
+}
+
 // rings lists the offsets of square rings 0..n around a cell, ring by ring.
 func rings(n int) []Point {
 	out := []Point{{0, 0}}

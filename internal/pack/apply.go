@@ -360,6 +360,13 @@ func applyObjects(base Tables, m *overlays, errs *Errors) *assets.ODB {
 				obj.ResidentSlot = int32(v[0])
 			case f == "counts_as_base":
 				obj.Standalone = v[0] == 0
+			case f == "unique":
+				// One per city (.odb +0xB8 & 2): the build status's
+				// "already built" and the wish re-add read it.
+				obj.Flags &^= assets.FlagUnique
+				if v[0] != 0 {
+					obj.Flags |= assets.FlagUnique
+				}
 			case f == "research":
 				obj.ResearchID = int32(v[0])
 			case f == "weapon":

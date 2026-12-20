@@ -41,7 +41,8 @@ func (g *game) refreshBuildItems() {
 		}
 		// The original feeds the build panel from player +0x258.
 		if city, ok := g.save.PanelCity(ps); ok {
-			alreadyBuilt = city.HasBuildingSlot
+			// Unique per role, as the simulation counts it.
+			alreadyBuilt = func(slot int) bool { return g.odb.AlreadyBuilt(city, slot) }
 			g.buildStock = city.BuildingStock5()
 			stock = &g.buildStock
 			g.hasBuildStock = true

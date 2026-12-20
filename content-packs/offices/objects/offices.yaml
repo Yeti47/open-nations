@@ -3,7 +3,8 @@
 # Scholar (trained at the School); counts_as_base: false keeps both out of
 # the original's lists: the Bank's x1.5 income and the Scholar requests of
 # Laboratories, Libraries and Banks. A building and its unit share one new
-# research (research.yaml).
+# research (research.yaml). unique: false lifts the Bank's one-per-city
+# rule, so a city may have several.
 new:
   # Pimmons
   clerk:
@@ -16,6 +17,7 @@ new:
     extends: pimmons.bank
     counts_as_base: false
     resident: offices.clerk
+    unique: false                  # any number per city
     research: offices.bookkeeping  # shared with the Clerk
     footprint: [2, 2]
     door: [1, -1]
@@ -35,6 +37,7 @@ new:
     extends: sajiki.bank
     counts_as_base: false
     resident: offices.fence
+    unique: false                  # any number per city
     research: offices.smuggling
     footprint: [2, 2]
     door: [1, -1]
@@ -54,6 +57,7 @@ new:
     extends: amazons.bank
     counts_as_base: false
     resident: offices.masseuse
+    unique: false                  # any number per city
     research: offices.massage
     footprint: [2, 2]
     door: [1, -1]

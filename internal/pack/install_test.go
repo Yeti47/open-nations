@@ -105,6 +105,7 @@ func TestOriginalValuesAccepted(t *testing.T) {
 		field("impact", ref(int64(o.ImpactSlot), func() string { return fmt.Sprintf("effect.%d", o.ImpactSlot) }))
 		field("step_cost", fmt.Sprintf("[%d, %d, %d, %d]", o.StepCost[0], o.StepCost[1], o.StepCost[2], o.StepCost[3]))
 		if o.Kind == kindBuilding {
+			field("unique", o.Flags&assets.FlagUnique != 0)
 			field("door", fmt.Sprintf("[%d, %d]", o.DoorDX, o.DoorDY))
 		}
 		if o.Kind != kindResource {

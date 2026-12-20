@@ -42,7 +42,7 @@ func Availability(obj assets.ODBObject, researchDone func(int32) bool,
 			return StatusResearch
 		}
 	}
-	if obj.Flags&2 != 0 {
+	if obj.Flags&assets.FlagUnique != 0 {
 		if alreadyBuilt == nil {
 			return StatusUnknown
 		}

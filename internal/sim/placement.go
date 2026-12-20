@@ -19,7 +19,6 @@ const (
 const (
 	placeHidden     = cellHidden // The original adds 0x80 to the hover mask
 	producerOffered = 0x25       // .odb +0xE8 below is never offered
-	uniqueFlag      = 2          // .odb +0xB8 bit: one per city
 	buildInputs     = 5          // The original compares .odb +0xF0..+0x100
 	siteQueueFirst  = 10         // The original queues the 0x11 with delay 10
 )
@@ -55,8 +54,8 @@ func (w *World) BuildStatus(p *assets.PlayerState, c *assets.CityState, slot int
 		}
 	}
 	// Content packs: unique per role, so a clone and its base exclude each
-	// other.
-	if o.Flags&uniqueFlag != 0 && w.roleCount(c, w.role(slot)) != 0 {
+	// other; a standalone clone is unique on its own.
+	if o.Flags&assets.FlagUnique != 0 && w.roles.AlreadyBuilt(c, slot) {
 		return BuildUnique
 	}
 	for i := 0; i < buildInputs; i++ {

@@ -108,7 +108,7 @@ var objectFieldKinds = map[string]uint8{
 	"sound_frame": 3, "door": 2, "storage": 2, "wish_residents": 6,
 	"min_residents": 2, "message": 7, "group": 3, "sound": 3, "sound_set": 3,
 	"impact": 3, "extends": 3, "footprint": 2, "art": 3,
-	"resident": 2, "counts_as_base": 3,
+	"resident": 2, "counts_as_base": 3, "unique": 2,
 }
 
 // notYet are keys the spec defines for later phases.
@@ -287,11 +287,11 @@ func (l *loader) objectField(d doc, o *overlay, obj assets.ODBObject, key string
 			return
 		}
 		o.set(key, setting{at: at, v: []int64{int64(slot)}})
-	case "counts_as_base":
+	case "counts_as_base", "unique":
 		n := deref(v)
 		var b bool
 		if n.Kind != yaml.ScalarNode || n.ShortTag() != "!!bool" || n.Decode(&b) != nil {
-			l.errs.add(at, "counts_as_base: expected true or false, got %q", nodeText(n))
+			l.errs.add(at, "%s: expected true or false, got %q", key, nodeText(n))
 			return
 		}
 		o.set(key, setting{at: at, v: []int64{b2i(b)}})

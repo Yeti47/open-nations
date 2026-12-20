@@ -94,7 +94,7 @@ func fulfilWish(c *assets.CityState, obj assets.ODBObject) {
 		c.Requirements = append(c.Requirements[:i:i], c.Requirements[i+1:]...)
 		i--
 	}
-	if found != nil && obj.Flags&2 == 0 {
+	if found != nil && obj.Flags&assets.FlagUnique == 0 {
 		insertRequirement(c, *found)
 	}
 	c.Wishes = wishErase(c.Wishes, slot)

@@ -61,6 +61,11 @@ func TestOfficesPack(t *testing.T) {
 			names := res.Names()
 			layer, bslot, _ := names.ObjectByID(c.building)
 			_, uslot, _ := names.ObjectByID(c.unit)
+			if o, ok := res.ODB.At(layer, bslot); !ok {
+				t.Fatalf("%s is not in the merged table", c.building)
+			} else if bank, _ := res.ODB.At(layer, o.Extends); bank.Flags&assets.FlagUnique == 0 || o.Flags&assets.FlagUnique != 0 {
+				t.Errorf("%s flags %#x (base %#x): want the base's one-per-city bit cleared", c.building, o.Flags, bank.Flags)
+			}
 			p, _ := s.PlayerByID(int(c.player))
 			city, _ := p.ActiveCity()
 			var th, school sim.ScriptEntity

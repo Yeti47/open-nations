@@ -148,6 +148,7 @@ new:
 | `storage` | building | 0..9999 | storage room |
 | `wish_residents`, `min_residents` | building (and `wish_residents` on luxury goods) | 0..999 | wish thresholds |
 | `resident` | building | a unit of the faction, or `none` | the unit the building asks for when its site is done; it works only once one has walked in ([Residents](#residents)) |
+| `unique` | building | `true` or `false` | one per city (sites included); a copy inherits it from the record it extends |
 | `message` | all | an advisor message id | |
 | `group` | unit, building | 0..63 | grouping in the build lists |
 | `sound`, `sound_set`, `impact` | unit, building | sound id / -1..7 / `effect.<n>` or `none` | presentation only |
@@ -155,7 +156,8 @@ new:
 New objects may also set `footprint: [rows, cols]` (1..4 each, buildings)
 and `counts_as_base: false` ([Residents](#residents)).
 
-A record's faction, kind, class and behaviour flags cannot be changed. A new
+A record's faction, kind, class and behaviour flags (other than `unique`)
+cannot be changed. A new
 object copies the record it `extends` (an original or an earlier pack object
 of the same faction and kind) and **behaves as it**: a clone of a Look-out
 tower counts as a Look-out tower for the game rules, mission goals and the
@@ -175,7 +177,9 @@ copied from the Bank is "the city's Bank" (and raises the tax like one), and
 a unit copied from the Scholar answers every building that asks for a
 Scholar. `counts_as_base: false` keeps the copied behaviour but stops that:
 the object is no longer one of its base, and a unit with it answers only a
-building that asks for it by name.
+building that asks for it by name. A unique building counts with its base
+(a copy of the Bank can't stand beside a Bank) unless it sets
+`counts_as_base: false`: then it is unique on its own.
 
 ```yaml
 # The offices pack (content-packs/offices)
@@ -189,6 +193,7 @@ new:
     extends: pimmons.bank
     counts_as_base: false        # not the city's Bank: no ×1.5 tax
     resident: offices.clerk
+    unique: false                # the Bank's one-per-city rule lifted
     research: offices.bookkeeping  # its own research, after the Marketplace
     footprint: [2, 2]
     door: [1, -1]
