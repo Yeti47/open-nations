@@ -704,3 +704,30 @@ func TestRegenerationScript(t *testing.T) {
 		t.Fatalf("HP %d after the calm, want %d", hp(), hit+1)
 	}
 }
+
+// TestScriptBuildingFields: API level 2's building fields (state, workers,
+// occupants, resident) and their unit values.
+func TestScriptBuildingFields(t *testing.T) {
+	f := newFixture(t, map[string]string{"main.star": `
+def founded(ev):
+    for b in buildings(ev.player):
+        store()["b_%d" % ev.player] = [b.kind, b.state, b.workers, list(b.occupants), b.resident]
+    u = units(ev.player)[0]
+    store()["u_%d" % ev.player] = [u.kind, u.state, u.workers, list(u.occupants), u.resident]
+
+on("city_founded", founded)
+`})
+	w := f.world(t)
+	h := w.Scripts().(*Host)
+	foundCities(t, w)
+	st := storeOf(t, h)
+	for _, p := range []int{0, 1} {
+		// The founding's Town hall is a site with nobody inside.
+		if got := fmt.Sprint(st[fmt.Sprintf("b_%d", p)]); got != "[building site 0 [] <nil>]" {
+			t.Errorf("player %d building %s", p, got)
+		}
+		if got := fmt.Sprint(st[fmt.Sprintf("u_%d", p)]); got != "[unit <nil> 0 [] <nil>]" {
+			t.Errorf("player %d unit %s", p, got)
+		}
+	}
+}

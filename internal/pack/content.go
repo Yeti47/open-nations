@@ -108,6 +108,7 @@ var objectFieldKinds = map[string]uint8{
 	"sound_frame": 3, "door": 2, "storage": 2, "wish_residents": 6,
 	"min_residents": 2, "message": 7, "group": 3, "sound": 3, "sound_set": 3,
 	"impact": 3, "extends": 3, "footprint": 2, "art": 3,
+	"resident": 2, "counts_as_base": 3,
 }
 
 // notYet are keys the spec defines for later phases.
@@ -183,6 +184,10 @@ func (l *loader) objects(d doc) {
 					return
 				case key == "extends":
 					return // allocate resolved it
+				case key == "counts_as_base" && !isNew:
+					// An original record is its own role: it has no base.
+					l.errs.add(d.at(k), "counts_as_base is only given for new objects")
+					return
 				case key == "footprint" && !obj.Custom:
 					// Saved grid cells carry entity ids across the old
 					// footprint (destroy.go)
@@ -266,6 +271,30 @@ func (l *loader) objectField(d doc, o *overlay, obj assets.ODBObject, key string
 			return
 		}
 		o.set(key, setting{at: at, v: []int64{int64(slot)}})
+	case "resident":
+		// The unit that moves in (.odb +0xD8): a unit of the building's
+		// faction, original or pack.
+		if l.none(v) {
+			o.set(key, setting{at: at, v: []int64{-1}})
+			return
+		}
+		layer, slot, ok := l.objectRef(d, v)
+		if !ok {
+			return
+		}
+		if uk, _ := l.objectKind(layer, slot); layer != obj.Layer || uk != kindUnit {
+			l.errs.add(at, "resident %s is not a unit of the same faction", ObjectID(layer, slot))
+			return
+		}
+		o.set(key, setting{at: at, v: []int64{int64(slot)}})
+	case "counts_as_base":
+		n := deref(v)
+		var b bool
+		if n.Kind != yaml.ScalarNode || n.ShortTag() != "!!bool" || n.Decode(&b) != nil {
+			l.errs.add(at, "counts_as_base: expected true or false, got %q", nodeText(n))
+			return
+		}
+		o.set(key, setting{at: at, v: []int64{b2i(b)}})
 	case "research":
 		if l.none(v) {
 			o.set(key, setting{at: at, v: []int64{-1}})

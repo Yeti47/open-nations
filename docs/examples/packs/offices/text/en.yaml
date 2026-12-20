@@ -1,0 +1,17 @@
+objects:
+  offices.office: {name: Office}
+  offices.clerk: {name: Clerk}
+  offices.blackmarket: {name: Blackmarket}
+  offices.fence: {name: Fence}
+  offices.massage_parlor: {name: Massage parlor}
+  offices.masseuse: {name: Masseuse}
+research:
+  offices.bookkeeping:
+    name: Bookkeeping
+    description: Ledgers and stamps. The School trains Clerks, who run an Office for gold.
+  offices.smuggling:
+    name: Smuggling
+    description: Goods without questions. The Place of pupation trains Fences, who run a Blackmarket for gold.
+  offices.massage:
+    name: Massage
+    description: Oils and skilled hands. The School trains Masseuses, who run a Massage parlor for gold.

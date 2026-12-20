@@ -1,0 +1,63 @@
+# One building and its resident per faction. The buildings extend the Bank
+# (a building with a registered resident, flags 0x2) and the units the
+# Scholar (trained at the School); counts_as_base: false keeps both out of
+# the original's lists: the Bank's x1.5 income and the Scholar requests of
+# Laboratories, Libraries and Banks. A building and its unit share one new
+# research (research.yaml).
+new:
+  # Pimmons
+  clerk:
+    extends: pimmons.scholar
+    counts_as_base: false
+    gold: 30                       # training gold
+    research: offices.bookkeeping
+    art: art/clerk.yaml
+  office:
+    extends: pimmons.bank
+    counts_as_base: false
+    resident: offices.clerk
+    research: offices.bookkeeping  # shared with the Clerk
+    footprint: [2, 2]
+    door: [1, -1]
+    max_hp: 300
+    costs: {wood: 8, stone: 6, iron: 0}
+    gold: 2                        # standing charge
+    art: art/office.yaml
+
+  # Sajiki
+  fence:
+    extends: sajiki.scholar
+    counts_as_base: false
+    gold: 45
+    research: offices.smuggling
+    art: art/fence.yaml
+  blackmarket:
+    extends: sajiki.bank
+    counts_as_base: false
+    resident: offices.fence
+    research: offices.smuggling
+    footprint: [2, 2]
+    door: [1, -1]
+    max_hp: 300
+    costs: {wood: 10, stone: 4, iron: 0}
+    gold: 4
+    art: art/blackmarket.yaml
+
+  # Amazons
+  masseuse:
+    extends: amazons.scholar
+    counts_as_base: false
+    gold: 35
+    research: offices.massage
+    art: art/masseuse.yaml
+  massage_parlor:
+    extends: amazons.bank
+    counts_as_base: false
+    resident: offices.masseuse
+    research: offices.massage
+    footprint: [2, 2]
+    door: [1, -1]
+    max_hp: 300
+    costs: {wood: 10, stone: 6, iron: 0}
+    gold: 3
+    art: art/massage_parlor.yaml

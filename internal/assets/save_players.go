@@ -80,6 +80,12 @@ func (p *PlayerState) ResearchRef(id int32) *ResearchEntry {
 	return nil
 }
 
+// Earning is the gold scripts paid through a city in one scheduler tick.
+type Earning struct {
+	Tick uint32
+	Gold int32
+}
+
 // ResearchEntry is one 5-byte entry (+0x34 f32 progress, +0x3C u8 flag).
 type ResearchEntry struct {
 	Progress float32
@@ -144,6 +150,12 @@ type CityState struct {
 	// Slot/SetSlot/AddToSlot and TrainingAt/AddTraining.
 	CustomSlots    map[int][]uint32
 	CustomTraining map[int]int32
+	// Earnings is the gold sim scripts paid through the city (earn), one
+	// entry per scheduler tick (Savegame.Ticks), oldest first. Like the
+	// custom slots it is not in the save (the sidecar holds it) and nil
+	// until a script earns here; the finances panel shows the last income
+	// period's sum while it is not empty.
+	Earnings []Earning
 	// +0x494..+0x4A0 are the original's cached results. Only the city
 	// statistics panel recomputes them, so saved values may be stale; use
 	// sim.CityFinance for current figures.

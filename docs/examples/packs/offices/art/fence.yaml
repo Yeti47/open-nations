@@ -1,0 +1,18 @@
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model
+# rendered by bake.go in the game's projection (-unit -height 42 -frame
+# 40x50 -anchor 20,48: the walk at 8 facings x 8 frames, and the icon). The
+# model was made with Meshy from a text description of the faction's look
+# (an upright insect with red compound eyes and a violet carapace):
+# geometry Meshy 7.5 in a T-pose, task
+# 01a29280-63b2-7675-9e6f-3fe79ef5be2b; texture Meshy 7, task
+# 01a29282-25ea-76f3-9bf8-939a2d3c2109; rig and walk animation, task
+# 01a29282-fdd5-7304-a182-4cadf03d7ee5. No original art was used as input.
+# The .glb is not in the pack. raw/fence_walk_pixellab.png and
+# raw/fence_icon_pixellab.png are the earlier PixelLab pictures.
+#
+# The Scholar this unit extends has one display set, walk (MG), so the art
+# has exactly that: 8 rows MG0..MG7 clockwise from north, 8 frames each.
+hotspot: [20, 60]          # the ground anchor in frame pixels (feet + 12)
+icon: fence_icon.png
+sets:
+  walk: {sheet: fence_walk.png, frame: [40, 50], frames: 8}

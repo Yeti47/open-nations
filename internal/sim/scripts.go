@@ -39,6 +39,12 @@ type ScriptEntity struct {
 	HP, MaxHP   int32
 	State       int32 // building +0xB0 (1 site, 2 finished, 0 inactive); -1 for units
 	Active      bool
+	// Buildings only (zero for units): Workers is +0xB4, Occupants the
+	// units inside (+0x58) in stored order, Resident the registered
+	// resident +0xA8 (-1 none).
+	Workers   int32
+	Occupants []uint16
+	Resident  int32
 }
 
 // ScriptEvent is one queued event; the fields its kind does not use are
@@ -110,6 +116,11 @@ func (w *World) scriptEntity(e *assets.Entity) ScriptEntity {
 	}
 	if e.Kind == 1 {
 		s.State = e.BuildingState
+		s.Workers, s.Resident = e.Workers, e.Resident
+		s.Occupants = make([]uint16, 0, len(e.Occupants))
+		for _, id := range e.Occupants {
+			s.Occupants = append(s.Occupants, uint16(id))
+		}
 	}
 	return s
 }

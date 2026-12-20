@@ -196,6 +196,9 @@ func (g *game) buildCityPanel(panel ui.PanelID, c *assets.CityState, p *assets.P
 	switch panel {
 	case ui.PanelCityStats:
 		ev := ui.NewCityStats(c, g.panelFinance(p, c))
+		if g.sim != nil { // [enhancement] sim_scripts
+			ev.OtherEarnings, ev.ShowOther = g.sim.CityEarnings(c)
+		}
 		g.cityStats = &ev
 	case ui.PanelResources:
 		ev := ui.NewDepot(c)

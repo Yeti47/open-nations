@@ -47,9 +47,10 @@ func (w *World) StateHash() ([32]byte, error) {
 			h.Write([]byte{byte(v), byte(v >> 8)})
 		}
 	}
-	// Content packs' custom-slot data and the script state; both empty,
-	// and so absent, without packs. [enhancement] content_packs, sim_scripts
+	// Content packs' custom-slot data, the cities' script earnings and the
+	// script state; all empty, and so absent, without packs. [enhancement] content_packs, sim_scripts
 	h.Write(appendCustomData(nil, w.save))
+	h.Write(appendEarnings(nil, w.save))
 	if w.scripts != nil {
 		st := w.scripts.State()
 		h.Write(binary.LittleEndian.AppendUint32(nil, uint32(len(st))))

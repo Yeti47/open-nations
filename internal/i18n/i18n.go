@@ -98,6 +98,9 @@ const (
 	PacksNotSaved     Key = "packs.not-saved"
 	PacksSaveMismatch Key = "packs.save-mismatch"
 	NetMismatchPacks  Key = "multiplayer.mismatch-packs"
+	// OtherEarnings labels the finances panel's row of the gold sim
+	// scripts paid through the city (earn), after the original's income.
+	OtherEarnings Key = "finances.other-earnings"
 
 	// The game folder window, shown when no install passes the checks and
 	// from Settings > Language. It is drawn with the Go fonts, the
@@ -201,6 +204,7 @@ var catalog = map[string]map[Key]string{
 		PacksNotSaved:          "The content pack choice could not be saved",
 		PacksSaveMismatch:      "This save needs other content packs",
 		NetMismatchPacks:       "The session uses other content packs",
+		OtherEarnings:          "+ Other earnings:",
 		NoGameTitle:            "The Alien Nations game files were not found",
 		NoGameIntro:            "Open Nations is an unofficial fan reimplementation of Alien Nations (Die V\xf6lker, 1999). It contains no game content: to play, you need your own copy of the original game.",
 		NoGameBuy:              "Buy Alien Nations on GOG and install it. Then add the installed game folder (the one with Bin and Data) below.",
@@ -294,6 +298,7 @@ var catalog = map[string]map[Key]string{
 		PacksNotSaved:          "Die Wahl der Inhaltspakete konnte nicht gespeichert werden",
 		PacksSaveMismatch:      "Dieser Spielstand braucht andere Inhaltspakete",
 		NetMismatchPacks:       "Die Session verwendet andere Inhaltspakete",
+		OtherEarnings:          "+ Sonstige Einnahmen:",
 		NoGameTitle:            "Die Spieldateien von Die V\xf6lker wurden nicht gefunden",
 		NoGameIntro:            "Open Nations ist eine inoffizielle Fan-Neuimplementierung von Die V\xf6lker (Alien Nations, 1999). Es enth\xe4lt keine Spielinhalte: Zum Spielen brauchst du dein eigenes Exemplar des Originalspiels.",
 		NoGameBuy:              "Kaufe Die V\xf6lker bei GOG und installiere es. F\xfcge dann unten den installierten Spielordner hinzu (den mit Bin und Data).",

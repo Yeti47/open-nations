@@ -1,0 +1,21 @@
+# One research per faction; it unlocks both the building and its resident
+# (objects/offices.yaml). It needs the Marketplace, like the Bank (80, which
+# also needs the Newspaper), but comes earlier and cheaper, and a mission
+# that starts with the Bank researched starts with it too (tech 17, the
+# Bank's research id).
+new:
+  bookkeeping:
+    faction: pimmons
+    cost: 60
+    prerequisites: [research.pimmons.marketplace]
+    tech: 17
+  smuggling:
+    faction: sajiki
+    cost: 60
+    prerequisites: [research.sajiki.marketplace]
+    tech: 17
+  massage:
+    faction: amazons
+    cost: 60
+    prerequisites: [research.amazons.marketplace]
+    tech: 17

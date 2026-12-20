@@ -137,6 +137,47 @@ func (w *World) ScriptGiveGold(player, n int32) bool {
 	return true
 }
 
+// ScriptEarn pays n (0..) to a founded city's owner like ScriptGiveGold
+// and books it on the city (CityState.Earnings), so that the finances
+// panel shows it as other earnings. Entries older than an income period
+// are dropped, but the newest is kept: a city once paid through keeps its
+// row.
+func (w *World) ScriptEarn(owner, city, n int32) bool {
+	p, c, ok := w.scriptCity(owner, city)
+	if !ok || p.Out || n < 0 {
+		return false
+	}
+	w.addGold(p, n)
+	now := w.sched.Ticks
+	if k := len(c.Earnings); k > 0 && c.Earnings[k-1].Tick == now {
+		c.Earnings[k-1].Gold += n
+	} else {
+		c.Earnings = append(c.Earnings, assets.Earning{Tick: now, Gold: n})
+	}
+	drop := 0
+	for drop < len(c.Earnings)-1 && now-c.Earnings[drop].Tick >= incomePeriod {
+		drop++
+	}
+	c.Earnings = c.Earnings[drop:]
+	return true
+}
+
+// CityEarnings is the gold scripts paid through c in the last income
+// period (299 ticks, the tax cadence); shown is false while no script has
+// earned there, so the panel leaves the row out. It only reads.
+func (w *World) CityEarnings(c *assets.CityState) (gold int32, shown bool) {
+	if c == nil || len(c.Earnings) == 0 {
+		return 0, false
+	}
+	now := w.sched.Ticks
+	for _, e := range c.Earnings {
+		if now-e.Tick < incomePeriod {
+			gold += e.Gold
+		}
+	}
+	return gold, true
+}
+
 // ScriptGiveStock adds n of resource r to a city's stock (CityDeposit,
 // capped by the storage as a delivery is) or takes it (CityWithdraw,
 // clamped at 0).

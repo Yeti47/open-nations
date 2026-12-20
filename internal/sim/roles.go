@@ -34,8 +34,16 @@ func (w *World) roleHead(c *assets.CityState, slot int) (uint16, bool) {
 
 // isResident is "unit slot == building .odb +0xA0" (the resident slot) for
 // a unit stored under slot: its own slot or its role (field equals slot).
+// A standalone pack unit (counts_as_base: false) fills only buildings that
+// name it, never its base's.
 func (w *World) isResident(slot int, b assets.ODBObject) bool {
-	return b.ResidentSlot != -1 && (int32(slot) == b.ResidentSlot || int32(w.role(slot)) == b.ResidentSlot)
+	if b.ResidentSlot == -1 {
+		return false
+	}
+	if int32(slot) == b.ResidentSlot {
+		return true
+	}
+	return int32(w.role(slot)) == b.ResidentSlot && !w.roles.Standalone(slot)
 }
 
 // roleRotate moves id to the tail of the list that stores it among the

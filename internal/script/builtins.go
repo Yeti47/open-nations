@@ -7,6 +7,7 @@ import (
 	"go.starlark.net/starlark"
 	"go.starlark.net/starlarkstruct"
 
+	"github.com/Yeti47/open-nations/internal/assets"
 	"github.com/Yeti47/open-nations/internal/pack"
 	"github.com/Yeti47/open-nations/internal/sim"
 )
@@ -61,6 +62,7 @@ func (p *Program) builtins() starlark.StringDict {
 		"place":         b("place", p.place),
 		"give_gold":     b("give_gold", p.giveGold),
 		"give_stock":    b("give_stock", p.giveStock),
+		"earn":          b("earn", p.earn),
 		"spawn_unit":    b("spawn_unit", p.spawnUnit),
 		"damage":        b("damage", p.damage),
 		"heal":          b("heal", p.heal),
@@ -260,17 +262,41 @@ func (p *Program) entityValue(e sim.ScriptEntity) starlark.Value {
 	if e.Kind == 1 {
 		kind = "building"
 	}
+	// API 2: a building's state, workers, occupants and resident; units
+	// have None, 0, () and None.
+	var state, resident starlark.Value = starlark.None, starlark.None
+	occ := make([]starlark.Value, 0, len(e.Occupants))
+	if e.Kind == 1 {
+		switch e.State {
+		case assets.BuildingConstructing:
+			state = starlark.String("site")
+		case assets.BuildingFinished:
+			state = starlark.String("finished")
+		default:
+			state = starlark.String("inactive")
+		}
+		if e.Resident >= 0 {
+			resident = starlark.MakeInt64(int64(e.Resident))
+		}
+		for _, id := range e.Occupants {
+			occ = append(occ, starlark.MakeInt(int(id)))
+		}
+	}
 	return starlarkstruct.FromStringDict(starlarkstruct.Default, starlark.StringDict{
-		"id":     starlark.MakeInt(int(e.ID)),
-		"object": starlark.String(p.names.Object(e.Layer, e.Slot)),
-		"role":   starlark.String(p.names.Object(e.Layer, e.Role)),
-		"kind":   starlark.String(kind),
-		"owner":  starlark.MakeInt64(int64(e.Owner)),
-		"city":   starlark.MakeInt64(int64(e.City)),
-		"x":      starlark.MakeInt(e.X),
-		"y":      starlark.MakeInt(e.Y),
-		"hp":     starlark.MakeInt64(int64(e.HP)),
-		"max_hp": starlark.MakeInt64(int64(e.MaxHP)),
+		"state":     state,
+		"workers":   starlark.MakeInt64(int64(e.Workers)),
+		"occupants": starlark.Tuple(occ),
+		"resident":  resident,
+		"id":        starlark.MakeInt(int(e.ID)),
+		"object":    starlark.String(p.names.Object(e.Layer, e.Slot)),
+		"role":      starlark.String(p.names.Object(e.Layer, e.Role)),
+		"kind":      starlark.String(kind),
+		"owner":     starlark.MakeInt64(int64(e.Owner)),
+		"city":      starlark.MakeInt64(int64(e.City)),
+		"x":         starlark.MakeInt(e.X),
+		"y":         starlark.MakeInt(e.Y),
+		"hp":        starlark.MakeInt64(int64(e.HP)),
+		"max_hp":    starlark.MakeInt64(int64(e.MaxHP)),
 	})
 }
 
@@ -618,6 +644,32 @@ func (p *Program) giveGold(t *starlark.Thread, b *starlark.Builtin, args starlar
 		return nil, err
 	}
 	return result(h.w.ScriptGiveGold(int32(player), int32(n))), nil
+}
+
+// earn pays n gold to a city's owner and books it as the city's other
+// earnings (finances panel).
+func (p *Program) earn(t *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+	var pv, cv, nv starlark.Value
+	if err := starlark.UnpackArgs(b.Name(), args, kw, "player", &pv, "city", &cv, "n", &nv); err != nil {
+		return nil, err
+	}
+	h, err := actor(t, "earn")
+	if err != nil {
+		return nil, err
+	}
+	player, err := intArg("earn", "player", pv, math.MinInt32, math.MaxInt32)
+	if err != nil {
+		return nil, err
+	}
+	city, err := intArg("earn", "city", cv, math.MinInt32, math.MaxInt32)
+	if err != nil {
+		return nil, err
+	}
+	n, err := intArg("earn", "n", nv, 0, 1_000_000)
+	if err != nil {
+		return nil, err
+	}
+	return result(h.w.ScriptEarn(int32(player), int32(city), int32(n))), nil
 }
 
 func (p *Program) giveStock(t *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {

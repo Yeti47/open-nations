@@ -61,6 +61,10 @@ func (w *World) Snapshot() ([]byte, error) {
 		b = append(b, snapCustomTag[:]...)
 		b = append(b, custom...)
 	}
+	if earn := appendEarnings(nil, w.save); len(earn) != 0 { // [enhancement] sim_scripts
+		b = append(b, snapEarningsTag[:]...)
+		b = append(b, earn...)
+	}
 	if w.scripts != nil { // [enhancement] sim_scripts
 		st := w.scripts.State()
 		b = append(b, snapScriptTag[:]...)
@@ -74,7 +78,78 @@ func (w *World) Snapshot() ([]byte, error) {
 var (
 	snapCustomTag = [4]byte{'C', 'U', 'S', '1'} // content packs' custom-slot data
 	snapScriptTag = [4]byte{'S', 'C', 'R', '1'} // sim script state
+	// snapEarningsTag is the cities' script earnings (CityState.Earnings).
+	snapEarningsTag = [4]byte{'E', 'R', 'N', '1'}
 )
+
+// appendEarnings appends the cities' script earnings: a count, then per
+// city owner, id, entry count and (tick, gold) pairs, in player and city
+// order. Nothing when no city has any.
+func appendEarnings(b []byte, s *assets.Savegame) []byte {
+	n := 0
+	for i := range s.Players {
+		for _, c := range s.Players[i].Cities {
+			if c != nil && len(c.Earnings) != 0 {
+				n++
+			}
+		}
+	}
+	if n == 0 {
+		return b
+	}
+	b = binary.LittleEndian.AppendUint32(b, uint32(n))
+	for i := range s.Players {
+		p := &s.Players[i]
+		for _, c := range p.Cities {
+			if c == nil || len(c.Earnings) == 0 {
+				continue
+			}
+			b = binary.LittleEndian.AppendUint32(b, uint32(p.ID))
+			b = binary.LittleEndian.AppendUint32(b, uint32(c.ID))
+			b = binary.LittleEndian.AppendUint32(b, uint32(len(c.Earnings)))
+			for _, e := range c.Earnings {
+				b = binary.LittleEndian.AppendUint32(b, e.Tick)
+				b = binary.LittleEndian.AppendUint32(b, uint32(e.Gold))
+			}
+		}
+	}
+	return b
+}
+
+// readEarnings reads appendEarnings' block into s.
+func readEarnings(r *bytes.Reader, s *assets.Savegame) error {
+	u32 := func() (uint32, bool) {
+		var v uint32
+		return v, binary.Read(r, binary.LittleEndian, &v) == nil
+	}
+	n, ok := u32()
+	if !ok {
+		return ErrSnapshot
+	}
+	for range n {
+		owner, ok1 := u32()
+		cid, ok2 := u32()
+		m, ok3 := u32()
+		if !ok1 || !ok2 || !ok3 || int64(m)*8 > int64(r.Len()) {
+			return ErrSnapshot
+		}
+		p, found := s.PlayerByID(int(int32(owner)))
+		if !found {
+			return ErrSnapshot
+		}
+		c, found := p.CityByID(int32(cid))
+		if !found {
+			return ErrSnapshot
+		}
+		c.Earnings = make([]assets.Earning, m)
+		for i := range c.Earnings {
+			t, _ := u32()
+			g, _ := u32()
+			c.Earnings[i] = assets.Earning{Tick: t, Gold: int32(g)}
+		}
+	}
+	return nil
+}
 
 // appendCustomData appends the content packs' custom-slot data the save
 // cannot hold (the sidecar's cities and players), as an optional trailing
@@ -298,6 +373,10 @@ func LoadSnapshot(data []byte, env SnapshotEnv) (*World, error) {
 		switch tag {
 		case snapCustomTag:
 			if err := readCustomData(r, sg); err != nil {
+				return nil, ErrSnapshot
+			}
+		case snapEarningsTag:
+			if err := readEarnings(r, sg); err != nil {
 				return nil, ErrSnapshot
 			}
 		case snapScriptTag:

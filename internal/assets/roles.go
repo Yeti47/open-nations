@@ -15,19 +15,27 @@ func (o *ODB) Role(slot int) int {
 }
 
 // Descends reports whether slot is anc or a pack object whose extends
-// chain reaches anc.
+// chain reaches anc without passing a standalone object (counts_as_base:
+// false), which is not one of its ancestors' kind.
 func (o *ODB) Descends(slot, anc int) bool {
 	for i := 0; i < 1024; i++ { // chains are acyclic; the bound only guards
 		if slot == anc {
 			return true
 		}
 		c, ok := o.Custom(slot)
-		if !ok {
+		if !ok || c.Standalone {
 			return false
 		}
 		slot = c.Extends
 	}
 	return false
+}
+
+// Standalone reports whether slot is a pack object with counts_as_base:
+// false.
+func (o *ODB) Standalone(slot int) bool {
+	c, ok := o.Custom(slot)
+	return ok && c.Standalone
 }
 
 // RoleSlots are slot and the custom slots descending from it that c

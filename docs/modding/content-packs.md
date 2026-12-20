@@ -142,11 +142,13 @@ new:
 | `door` | building | each -8..8, outside the footprint | exit cell |
 | `storage` | building | 0..9999 | storage room |
 | `wish_residents`, `min_residents` | building (and `wish_residents` on luxury goods) | 0..999 | wish thresholds |
+| `resident` | building | a unit of the faction, or `none` | the unit the building asks for when its site is done; it works only once one has walked in ([Residents](#residents)) |
 | `message` | all | an advisor message id | |
 | `group` | unit, building | 0..63 | grouping in the build lists |
 | `sound`, `sound_set`, `impact` | unit, building | sound id / -1..7 / `effect.<n>` or `none` | presentation only |
 
-New objects may also set `footprint: [rows, cols]` (1..4 each, buildings).
+New objects may also set `footprint: [rows, cols]` (1..4 each, buildings)
+and `counts_as_base: false` ([Residents](#residents)).
 
 A record's faction, kind, class and behaviour flags cannot be changed. A new
 object copies the record it `extends` (an original or an earlier pack object
@@ -154,6 +156,46 @@ of the same faction and kind) and **behaves as it**: a clone of a Look-out
 tower counts as a Look-out tower for the game rules, mission goals and the
 AI's lookups, while it is stored as its own object. The computer players
 never build or train new objects themselves.
+
+## Residents
+
+Some buildings need a particular unit before they work: a Bank its Scholar,
+an Embassy its Diplomat. When such a site is finished, the building asks for
+its `resident`; an idle unit of that kind walks in, and only then does the
+building count as finished. A pack can give any building a resident,
+including a unit of its own.
+
+By default a new object counts as one of the object it extends: a building
+copied from the Bank is "the city's Bank" (and raises the tax like one), and
+a unit copied from the Scholar answers every building that asks for a
+Scholar. `counts_as_base: false` keeps the copied behaviour but stops that:
+the object is no longer one of its base, and a unit with it answers only a
+building that asks for it by name.
+
+```yaml
+# The offices example pack (docs/examples/packs/offices)
+new:
+  clerk:
+    extends: pimmons.scholar
+    counts_as_base: false        # never sent to a Laboratory or a Bank
+    gold: 30
+    research: offices.bookkeeping
+  office:
+    extends: pimmons.bank
+    counts_as_base: false        # not the city's Bank: no ×1.5 tax
+    resident: offices.clerk
+    research: offices.bookkeeping  # its own research, after the Marketplace
+    footprint: [2, 2]
+    door: [1, -1]
+    costs: {wood: 8, stone: 6, iron: 0}
+    gold: 2
+```
+
+The offices pack pays its buildings from a script: a finished office with
+its clerk inside earns a little gold every 299 ticks
+(`scripts/offices.star`). Each building and its unit share one new
+research (`research.yaml`: Bookkeeping, Smuggling, Massage; 60 points
+after the Marketplace).
 
 ## Building weapons
 

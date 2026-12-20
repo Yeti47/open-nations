@@ -15,7 +15,7 @@ import (
 
 // ScriptAPI is the script API level; it joins the digest, so peers with
 // different hosts never meet.
-const ScriptAPI = 1
+const ScriptAPI = 2
 
 // maxScriptFile is a script file's size limit in bytes.
 const maxScriptFile = 1 << 20

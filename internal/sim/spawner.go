@@ -100,7 +100,7 @@ func (s *spawnerTask) run() int {
 	if len(b.Occupants) == 0 {
 		return 0
 	}
-	switch obj.ResidentSlot {
+	switch int32(w.role(int(obj.ResidentSlot))) {
 	case slotDiplomat:
 		var out []uint16
 		for _, id := range b.Occupants {

@@ -402,14 +402,15 @@ func TestSidecar(t *testing.T) {
 	wantErr(t, err, "without content packs")
 }
 
-// TestSidecarExtension: custom slots, training and research round-trip
-// through the sidecar; data naming a missing city is refused.
+// TestSidecarExtension: custom slots, training, research and script
+// earnings round-trip through the sidecar; data naming a missing city is refused.
 func TestSidecarExtension(t *testing.T) {
 	city := &assets.CityState{ID: 7}
 	city.AddToSlot(9, 100) // an original slot stays in the save
 	city.AddToSlot(257, 1201)
 	city.AddToSlot(257, 1388)
 	city.AddTraining(257, 2)
+	city.Earnings = []assets.Earning{{Tick: 4000, Gold: 8}, {Tick: 4299, Gold: 12}}
 	s := &assets.Savegame{Players: []assets.PlayerState{{ID: 1, Cities: []*assets.CityState{city}}}}
 	*s.Players[0].ResearchRef(256) = assets.ResearchEntry{Flag: 1, Progress: 40.5}
 	ext := CaptureExtension(s)
@@ -420,7 +421,7 @@ func TestSidecarExtension(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(SidecarPath(save))
-	for _, want := range []string{`"1/7"`, `"257": [`, `"research"`, `"heavy.heavy_archer"`} {
+	for _, want := range []string{`"1/7"`, `"257": [`, `"research"`, `"heavy.heavy_archer"`, `"earnings"`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("sidecar lacks %s:\n%s", want, b)
 		}
@@ -436,6 +437,9 @@ func TestSidecarExtension(t *testing.T) {
 	}
 	if l := fresh.Slot(257); len(l) != 2 || l[0] != 1201 || l[1] != 1388 || fresh.TrainingAt(257) != 2 || len(fresh.Slot(9)) != 0 {
 		t.Errorf("city %+v", fresh)
+	}
+	if e := fresh.Earnings; len(e) != 2 || e[0] != (assets.Earning{Tick: 4000, Gold: 8}) || e[1] != (assets.Earning{Tick: 4299, Gold: 12}) {
+		t.Errorf("earnings %+v", e)
 	}
 	if e, _ := s2.Players[0].ResearchOf(256); e.Flag != 1 || e.Progress != 40.5 {
 		t.Errorf("research %+v", e)
@@ -636,5 +640,87 @@ func TestBuildingWeapon(t *testing.T) {
 	}
 	if o.Weapon != 3 || r.Digest == "" {
 		t.Fatalf("Barracks weapon %d, digest %q", o.Weapon, r.Digest)
+	}
+}
+
+// TestResidentAndStandalone: resident names a unit of the building's faction
+// (original or pack, or none); counts_as_base: false marks a new object
+// standalone and joins the digest only when used.
+func TestResidentAndStandalone(t *testing.T) {
+	root := t.TempDir()
+	writePack(t, root, "off", "", map[string]string{
+		"objects/o.yaml": `
+new:
+  clerk: {extends: amazons.archer, counts_as_base: false}
+  office: {extends: amazons.barracks, resident: off.clerk, counts_as_base: false}
+  depot: {extends: amazons.barracks}
+override:
+  amazons.town_hall: {resident: amazons.archer}
+  amazons.barracks: {resident: none}
+`,
+		"text/en.yaml": "objects:\n  off.clerk: {name: Clerk}\n  off.office: {name: Office}\n  off.depot: {name: Depot}\n",
+	})
+	r := mustApply(t, root, "off")
+	ids := r.IDs.Objects
+	clerk, office, depot := ids["off.clerk"], ids["off.office"], ids["off.depot"]
+	o, _ := r.ODB.At(office[0], office[1])
+	if o.ResidentSlot != int32(clerk[1]) || !o.Standalone || o.Role != 39 {
+		t.Errorf("office resident %d standalone %v role %d", o.ResidentSlot, o.Standalone, o.Role)
+	}
+	if c, _ := r.ODB.At(clerk[0], clerk[1]); !c.Standalone || c.Role != 29 {
+		t.Errorf("clerk standalone %v role %d", c.Standalone, c.Role)
+	}
+	if d, _ := r.ODB.At(depot[0], depot[1]); d.Standalone {
+		t.Error("depot standalone without counts_as_base")
+	}
+	if th, _ := r.ODB.At(0, 40); th.ResidentSlot != 29 {
+		t.Errorf("town hall resident %d", th.ResidentSlot)
+	}
+	if b, _ := r.ODB.At(0, 39); b.ResidentSlot != -1 {
+		t.Errorf("barracks resident %d", b.ResidentSlot)
+	}
+	if r.ODB.Descends(office[1], 39) || !r.ODB.Descends(depot[1], 39) || !r.ODB.Descends(office[1], office[1]) {
+		t.Error("a standalone object must leave its base's role union only")
+	}
+
+	// counts_as_base: true is the default: same digest as leaving it out.
+	same := t.TempDir()
+	writePack(t, same, "off", "", map[string]string{
+		"objects/o.yaml": "new:\n  depot: {extends: amazons.barracks, counts_as_base: true}\n",
+		"text/en.yaml":   "objects:\n  off.depot: {name: Depot}\n",
+	})
+	plain := t.TempDir()
+	writePack(t, plain, "off", "", map[string]string{
+		"objects/o.yaml": "new:\n  depot: {extends: amazons.barracks}\n",
+		"text/en.yaml":   "objects:\n  off.depot: {name: Depot}\n",
+	})
+	if a, b := mustApply(t, same, "off").Digest, mustApply(t, plain, "off").Digest; a != b || a == "" {
+		t.Errorf("counts_as_base: true changed the digest: %q vs %q", a, b)
+	}
+	alone := t.TempDir()
+	writePack(t, alone, "off", "", map[string]string{
+		"objects/o.yaml": "new:\n  depot: {extends: amazons.barracks, counts_as_base: false}\n",
+		"text/en.yaml":   "objects:\n  off.depot: {name: Depot}\n",
+	})
+	if mustApply(t, alone, "off").Digest == mustApply(t, plain, "off").Digest {
+		t.Error("counts_as_base: false did not join the digest")
+	}
+
+	for _, c := range []struct{ name, body, want string }{
+		{"resident building", "override:\n  amazons.town_hall: {resident: amazons.barracks}\n", "not a unit of the same faction"},
+		{"resident other faction", "override:\n  amazons.town_hall: {resident: {layer: 1, slot: 39}}\n", "not a unit of the same faction"},
+		{"resident on unit", "override:\n  amazons.archer: {resident: amazons.archer}\n", "resident is not a field of a unit"},
+		{"counts_as_base override", "override:\n  amazons.archer: {counts_as_base: false}\n", "only given for new objects"},
+		{"counts_as_base type", "new:\n  x: {extends: amazons.archer, counts_as_base: 0}\n", "expected true or false"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			writePack(t, root, "p", "", map[string]string{
+				"objects/o.yaml": c.body,
+				"text/en.yaml":   "objects:\n  p.x: {name: X}\n",
+			})
+			_, err := applyIDs(t, root, "p")
+			wantErr(t, err, c.want)
+		})
 	}
 }

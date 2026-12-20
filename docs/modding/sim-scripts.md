@@ -71,8 +71,11 @@ order, at the end of the game tick in which the event happened.
 | `every(n, fn)` | every `n` ticks | `tick` |
 
 Entities in events are read-only snapshots with `id`, `object`, `role`,
-`kind`, `owner`, `city`, `x`, `y`, `hp` and `max_hp`. Players and cities are
-given by id; a city is identified by `(player, id)`.
+`kind`, `owner`, `city`, `x`, `y`, `hp` and `max_hp`. Buildings also give
+`state` (`"site"`, `"finished"` or `"inactive"`), `workers`, `occupants` (the
+ids of the units inside) and `resident` (the id of the unit living there, or
+`None`); for units these are `None`, `0`, `()` and `None`. Players and cities
+are given by id; a city is identified by `(player, id)`.
 
 `mission_check(fn)` calls `fn(player)` on every mission check (every 50
 ticks), before the mission's own conditions. Returning `"won"` or `"lost"`
@@ -87,6 +90,7 @@ not an error, but a wrong argument type is.
 | Action | Effect |
 |---|---|
 | `give_gold(player, n)` | adds (or with negative `n` takes) gold; ±1,000,000 per call |
+| `earn(player, city, n)` | pays `n` gold (0..1,000,000) to the player as a city's earnings: the city's Finances panel shows it (below) |
 | `give_stock(player, city, resource, n)` | adds or takes a resource (`"wood"`, ...) in a city's stock, ±9,999; deposits are capped by the storage |
 | `spawn_unit(player, city, object, x, y)` | creates a unit of the player's faction on the free, passable cell (x, y); `city = None` for none |
 | `damage(entity, n)` | lowers HP; at 0 a unit dies, a building collapses |
@@ -95,6 +99,17 @@ not an error, but a wrong argument type is.
 | `end_mission(player, "won" or "lost")` | ends the mission for the player |
 | `command(player, op, ids = [], args = [])` | issues a player command with the normal ownership checks |
 | `move(units, x, y)`, `attack(units, target)`, `train(building, object)`, `place(player, object, x, y)` | the common commands |
+
+Gold a city makes should go through `earn` rather than `give_gold`. The
+city's Finances panel then gets a "+ Other earnings" row after the income:
+the gold scripts earned in that city over the last income period (299
+ticks), counted in the balance. The row appears once a script has earned in
+the city and is never shown otherwise, so cities without such income keep
+the original panel. The offices example pays its buildings this way:
+
+```python
+earn(b.owner, b.city, 8)
+```
 
 Queries: `entity(id)`, `units(player, object = None)`,
 `buildings(player, object = None)` (player `-1`: every player's), `player(id)` (`gold`, `cities`, `out`,

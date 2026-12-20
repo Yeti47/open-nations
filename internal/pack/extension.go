@@ -3,6 +3,7 @@ package pack
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -11,10 +12,13 @@ import (
 )
 
 // CityExtension is one city's custom-slot data: the lists of objects stored
-// under custom slots and their queued training orders, by slot.
+// under custom slots and their queued training orders, by slot, and the
+// gold sim scripts earned through it.
 type CityExtension struct {
 	Slots    map[string][]uint32 `json:"slots,omitempty"`
 	Training map[string]int32    `json:"training,omitempty"`
+	// Earnings is CityState.Earnings: [scheduler tick, gold] pairs.
+	Earnings [][2]int64 `json:"earnings,omitempty"`
 }
 
 // ResearchExtension is one pack research entry of a player.
@@ -54,7 +58,7 @@ func CaptureExtension(s *assets.Savegame) *Extension {
 	for i := range s.Players {
 		p := &s.Players[i]
 		for _, c := range p.Cities {
-			if c == nil || len(c.CustomSlots)+len(c.CustomTraining) == 0 {
+			if c == nil || len(c.CustomSlots)+len(c.CustomTraining)+len(c.Earnings) == 0 {
 				continue
 			}
 			ce := CityExtension{}
@@ -76,7 +80,10 @@ func CaptureExtension(s *assets.Savegame) *Extension {
 				}
 				ce.Training[strconv.Itoa(slot)] = n
 			}
-			if len(ce.Slots)+len(ce.Training) != 0 {
+			for _, en := range c.Earnings {
+				ce.Earnings = append(ce.Earnings, [2]int64{int64(en.Tick), int64(en.Gold)})
+			}
+			if len(ce.Slots)+len(ce.Training)+len(ce.Earnings) != 0 {
 				e.Cities[cityKeyOf(p.ID, c.ID)] = ce
 			}
 		}
@@ -146,6 +153,13 @@ func (e *Extension) Apply(s *assets.Savegame) error {
 				return err
 			}
 			c.AddTraining(slot, n-c.TrainingAt(slot))
+		}
+		c.Earnings = nil
+		for _, en := range ce.Earnings {
+			if en[0] < 0 || en[0] > math.MaxUint32 || en[1] < math.MinInt32 || en[1] > math.MaxInt32 {
+				return fmt.Errorf("sidecar: city %s: earning %v out of range", k, en)
+			}
+			c.Earnings = append(c.Earnings, assets.Earning{Tick: uint32(en[0]), Gold: int32(en[1])})
 		}
 	}
 	for pk, pe := range e.Players {

@@ -1,0 +1,17 @@
+objects:
+  offices.office: {name: Büro}
+  offices.clerk: {name: Schreiber}
+  offices.blackmarket: {name: Schwarzmarkt}
+  offices.fence: {name: Hehler}
+  offices.massage_parlor: {name: Massagesalon}
+  offices.masseuse: {name: Masseurin}
+research:
+  offices.bookkeeping:
+    name: Buchhaltung
+    description: Bücher und Stempel. Die Schule bildet Schreiber aus, die im Büro Gold verdienen.
+  offices.smuggling:
+    name: Schmuggel
+    description: Ware ohne Fragen. Die Verpuppungsstätte bildet Hehler aus, die im Schwarzmarkt Gold verdienen.
+  offices.massage:
+    name: Massage
+    description: Öle und geschickte Hände. Die Schule bildet Masseurinnen aus, die im Massagesalon Gold verdienen.

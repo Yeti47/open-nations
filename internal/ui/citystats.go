@@ -24,6 +24,12 @@ type CityStats struct {
 	MotivationMoney int32 // city +0x498
 	ResearchMoney   int32 // city +0x49C
 	StandingCharges int32 // city +0x4A0
+	// OtherEarnings is what sim scripts paid through the city in the last
+	// income period (sim.World.CityEarnings); the row is drawn only with
+	// ShowOther, which no original city has.
+	// [enhancement] sim_scripts
+	OtherEarnings int32
+	ShowOther     bool
 }
 
 // NewCityStats builds the city statistics event from a city and the finance
@@ -176,8 +182,9 @@ func (ev *CityStats) SetRate(id int, val uint8) (motivChanged, resChanged bool) 
 }
 
 // cityStatsTexts lists the original's text calls for one event, after the
-// panelTitle header (STADTSTATISTIK, DV.tdb[10], LEISTE).
-func cityStatsTexts(ev CityStats) []panelText {
+// panelTitle header (STADTSTATISTIK, DV.tdb[10], LEISTE). other is the
+// label of the scripts' "other earnings" row, drawn only with ev.ShowOther.
+func cityStatsTexts(ev CityStats, other string) []panelText {
 	white := colorRef(0xFFFFFF)
 	point := func(label int, text string, x, y int) panelText {
 		return panelText{Label: label, Text: text, X: x, Y: y, Color: white}
@@ -198,34 +205,55 @@ func cityStatsTexts(ev CityStats) []panelText {
 	}
 
 	income, motivation, research, charges := ev.Income, ev.MotivationMoney, ev.ResearchMoney, ev.StandingCharges
-	balance := income - research - motivation - charges
+	// The original's rows are 15 apart from y 50, the balance at 110.
+	// [enhancement] sim_scripts: with the scripts' row after the income
+	// the six rows are 13 apart, so the balance stays above the second
+	// header's bar at 130.
+	var earned int32
+	row := func(i int) int { return 50 + 15*i }
+	if ev.ShowOther {
+		earned = ev.OtherEarnings
+		row = func(i int) int {
+			if i > 0 {
+				i++
+			}
+			return 50 + 13*i
+		}
+	}
+	balance := income + earned - research - motivation - charges
 	out = append(out,
-		point(12, "", cityStatsLabelX, 50),
-		point(-1, fmt.Sprintf("%5d", income), cityStatsValueX, 50),
-		point(13, "", cityStatsLabelX, 65))
+		point(12, "", cityStatsLabelX, row(0)),
+		point(-1, fmt.Sprintf("%5d", income), cityStatsValueX, row(0)))
+	if ev.ShowOther {
+		y := 50 + 13
+		out = append(out,
+			point(-1, other, cityStatsLabelX, y),
+			point(-1, fmt.Sprintf("%5d", earned), cityStatsValueX, y))
+	}
+	out = append(out, point(13, "", cityStatsLabelX, row(1)))
 	if !ev.MotivationSpent && motivation != 0 {
-		out = append(out, point(-1, fmt.Sprintf("(%5d)", motivation), cityStatsPendingX, 65))
+		out = append(out, point(-1, fmt.Sprintf("(%5d)", motivation), cityStatsPendingX, row(1)))
 		motivation = 0
 	}
 	out = append(out,
-		point(-1, fmt.Sprintf("%5d", motivation), cityStatsValueX, 65),
-		point(14, "", cityStatsLabelX, 80))
+		point(-1, fmt.Sprintf("%5d", motivation), cityStatsValueX, row(1)),
+		point(14, "", cityStatsLabelX, row(2)))
 	if !ev.ResearchActive && research != 0 {
-		out = append(out, point(-1, fmt.Sprintf("(%5d)", research), cityStatsPendingX, 80))
+		out = append(out, point(-1, fmt.Sprintf("(%5d)", research), cityStatsPendingX, row(2)))
 		research = 0
 	}
 	out = append(out,
-		point(-1, fmt.Sprintf("%5d", research), cityStatsValueX, 80),
-		point(15, "", cityStatsLabelX, 95),
-		point(-1, fmt.Sprintf("%5d", charges), cityStatsValueX, 95))
+		point(-1, fmt.Sprintf("%5d", research), cityStatsValueX, row(2)),
+		point(15, "", cityStatsLabelX, row(3)),
+		point(-1, fmt.Sprintf("%5d", charges), cityStatsValueX, row(3)))
 	if !ev.MotivationSpent || !ev.ResearchActive {
 		// The unadjusted balance in parentheses, then recompute with the
 		// zeroed rows (sprintf "(%+5d)").
-		out = append(out, point(-1, fmt.Sprintf("(%+5d)", balance), cityStatsPendingX, 110))
-		balance = income - research - motivation - charges
+		out = append(out, point(-1, fmt.Sprintf("(%+5d)", balance), cityStatsPendingX, row(4)))
+		balance = income + earned - research - motivation - charges
 	}
-	out = append(out, point(16, "", cityStatsLabelX, 110))
-	balanceText := point(-1, fmt.Sprintf("%+5d", balance), cityStatsValueX, 110)
+	out = append(out, point(16, "", cityStatsLabelX, row(4)))
+	balanceText := point(-1, fmt.Sprintf("%+5d", balance), cityStatsValueX, row(4))
 	if balance < 0 {
 		balanceText.Color = colorRef(0x0000FF)
 	} else {

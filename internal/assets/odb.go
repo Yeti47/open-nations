@@ -108,6 +108,10 @@ type ODBObject struct {
 	Custom  bool
 	Role    int
 	Extends int // the slot it extends (same layer), for a pack object
+	// Standalone (a pack's counts_as_base: false) keeps the role for the
+	// object's own behaviour but leaves it out of its ancestors' role
+	// unions: it is not "the city's <base>".
+	Standalone bool
 }
 
 // BehavesAs is the original slot the object behaves as: its own, or a

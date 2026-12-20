@@ -321,6 +321,7 @@ func applyObjects(base Tables, m *overlays, errs *Errors) *assets.ODB {
 			b := records[index[[2]int{int(ext[0]), int(ext[1])}]]
 			obj := b
 			obj.Slot, obj.Custom, obj.Role, obj.Extends, obj.Name = k[1], true, b.BehavesAs(), b.Slot, ""
+			obj.Standalone = false // counts_as_base is the object's own
 			index[k] = len(records)
 			records = append(records, obj)
 		}
@@ -355,6 +356,10 @@ func applyObjects(base Tables, m *overlays, errs *Errors) *assets.ODB {
 				obj.Upkeep = int32(v[0])
 			case f == "producer":
 				obj.ProducerSlot = int(v[0])
+			case f == "resident":
+				obj.ResidentSlot = int32(v[0])
+			case f == "counts_as_base":
+				obj.Standalone = v[0] == 0
 			case f == "research":
 				obj.ResearchID = int32(v[0])
 			case f == "weapon":
@@ -681,6 +686,20 @@ func encode(t, base Tables, ids *IDs) []byte {
 		}
 		for _, s := range o.StepCost {
 			put(int64(s))
+		}
+	}
+
+	// Standalone objects (counts_as_base: false) as their own section, only
+	// when there are any, so digests of packs that use none stay as they
+	// were (format 1 sidecars).
+	first := true
+	for _, o := range objs {
+		if o.Standalone {
+			if first {
+				tag("standalone")
+				first = false
+			}
+			put(int64(o.Layer), int64(o.Slot))
 		}
 	}
 

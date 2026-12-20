@@ -577,7 +577,7 @@ func (r *Renderer) drawCityStats(dst *ebiten.Image, ev CityStats) {
 		kx, ky := sliderKnob(int(s.value), knobW)
 		r.sprite(dst, "RING", x+kx, y+ky, false)
 	}
-	for _, t := range cityStatsTexts(ev) {
+	for _, t := range cityStatsTexts(ev, i18n.Text(r.TextLang(), i18n.OtherEarnings)) {
 		text := t.Text
 		if t.Label >= 0 {
 			text = r.label(uint32(t.Label), "")

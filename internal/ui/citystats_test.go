@@ -48,7 +48,7 @@ func TestCityStatsTextsFUN00419A90(t *testing.T) {
 	// x=110, charged as 0, balance shown unadjusted in parentheses first.
 	ev := CityStats{MotivationRate: 20, ResearchRate: 30, Income: 70, MotivationMoney: 14,
 		ResearchMoney: 21, StandingCharges: 5}
-	texts := cityStatsTexts(ev)
+	texts := cityStatsTexts(ev, "")
 	for _, want := range []struct {
 		x, y int
 		text string
@@ -71,7 +71,7 @@ func TestCityStatsTextsFUN00419A90(t *testing.T) {
 
 	// Everything charged: no parentheses, negative balance in 0x0000FF.
 	ev.MotivationSpent, ev.ResearchActive, ev.StandingCharges = true, true, 50
-	texts = cityStatsTexts(ev)
+	texts = cityStatsTexts(ev, "")
 	if _, ok := literalAt(texts, 110, 110); ok {
 		t.Error("balance parentheses drawn although everything is charged")
 	}
@@ -82,12 +82,48 @@ func TestCityStatsTextsFUN00419A90(t *testing.T) {
 
 	// A zero amount is never parenthesised, but an uncharged flag still
 	// parenthesises the balance (tests only the flags there).
-	texts = cityStatsTexts(CityStats{MotivationRate: 10, StandingCharges: 3, ResearchActive: true})
+	texts = cityStatsTexts(CityStats{MotivationRate: 10, StandingCharges: 3, ResearchActive: true}, "")
 	if _, ok := literalAt(texts, 110, 65); ok {
 		t.Error("zero motivation money parenthesised")
 	}
 	if got, ok := literalAt(texts, 110, 110); !ok || got.Text != "(   -3)" {
 		t.Errorf("balance parentheses = %q (found %v), want \"(   -3)\"", got.Text, ok)
+	}
+}
+
+// TestCityStatsOtherEarnings: the scripts' row is absent from an original
+// city's panel; shown, it follows the income, the six rows close up to 13
+// apart and the balance counts it.
+func TestCityStatsOtherEarnings(t *testing.T) {
+	ev := CityStats{Income: 70, MotivationSpent: true, ResearchActive: true, StandingCharges: 5, OtherEarnings: 8}
+	for _, tx := range cityStatsTexts(ev, "Other") {
+		if tx.Text == "Other" || tx.Text == "    8" {
+			t.Fatalf("row drawn without ShowOther: %+v", tx)
+		}
+	}
+	if got, _ := literalAt(cityStatsTexts(ev, "Other"), 150, 110); got.Text != "  +65" {
+		t.Errorf("balance without the row = %q, want \"  +65\"", got.Text)
+	}
+	ev.ShowOther = true
+	texts := cityStatsTexts(ev, "Other")
+	for _, want := range []struct {
+		x, y int
+		text string
+	}{
+		{150, 50, "   70"},
+		{5, 63, "Other"}, {150, 63, "    8"},
+		{150, 76, "    0"}, {150, 89, "    0"}, {150, 102, "    5"},
+		{150, 115, "  +73"},
+	} {
+		got, ok := literalAt(texts, want.x, want.y)
+		if !ok || got.Text != want.text {
+			t.Errorf("text at (%d,%d) = %q (found %v), want %q", want.x, want.y, got.Text, ok, want.text)
+		}
+	}
+	for _, tx := range texts {
+		if tx.Label == 16 && tx.Y != 115 {
+			t.Errorf("balance label at y %d, want 115", tx.Y)
+		}
 	}
 }
 

@@ -1,0 +1,17 @@
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model
+# rendered by bake.go in the game's projection (-unit -height 40: the walk
+# at 8 facings x 8 frames, and the icon). The model was made with Meshy
+# from a text description of the faction's look (a stocky blue lizard-like
+# humanoid): geometry Meshy 7.5 in a T-pose, task
+# 01a29271-e4ee-71f3-9d1a-2d8f740cc329; texture Meshy 7, task
+# 01a29274-f13a-73de-97ee-261b6981bb0b; rig and walk animation, task
+# 01a29276-cdbb-71e5-9930-2bf48dc0aaea. No original art was used as input.
+# The .glb is not in the pack. raw/clerk_walk_pixellab.png and
+# raw/clerk_icon_pixellab.png are the earlier PixelLab pictures.
+#
+# The Scholar this unit extends has one display set, walk (MG), so the art
+# has exactly that: 8 rows MG0..MG7 clockwise from north, 8 frames each.
+hotspot: [20, 58]          # the ground anchor in frame pixels (feet + 12, like the heavy archer's)
+icon: clerk_icon.png
+sets:
+  walk: {sheet: clerk_walk.png, frame: [40, 48], frames: 8}

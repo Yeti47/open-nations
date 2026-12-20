@@ -1,0 +1,16 @@
+# Example content pack (docs/modding/content-packs.md), port-authored: a
+# small gold income for each faction. A building takes one resident of its
+# own new unit (resident:), trained at the School once the pair's research
+# (research.yaml) is done; while it is finished and the resident is inside,
+# it pays a little gold every income period (scripts/offices.star). Both
+# records are counts_as_base: false, so the Office is not "the city's Bank"
+# and the Clerk never staffs a Laboratory, Library or Bank. Run:
+#   go run ./cmd/game -packsdir docs/examples/packs -packs offices
+id: offices
+name: Offices
+version: 1.0.0
+format: 1
+authors: [Open Nations]
+description: >-
+  An Office (Pimmons), a Blackmarket (Sajiki) and a Massage parlor (Amazons),
+  each run by its own resident, earn a little gold.
