@@ -20,6 +20,10 @@ Support` on macOS), next to `Savegames`. Enable them in the main menu under
 *Settings > Content packs*: switch packs on and off and set their order. The
 list is stored in `port.json`.
 
+Each release has the project's packs as
+`open-nations-<version>-content-packs.zip`: copy the pack folders from its
+`content-packs` folder into `Packs`.
+
 For one run, `-packs a,b` replaces the list (`-packs off` disables all) and
 `-packsdir DIR` reads packs from another folder:
 

@@ -1,9 +1,10 @@
 # Builds Open Nations for Linux, Windows and macOS and publishes a GitHub
 # release when a version tag (v1.2.3, v1.2.3-beta.1) is pushed. A tag with a
 # "-" makes a pre-release. The release is created as a draft and published
-# once every platform's archive and SHA256SUMS are attached. The lobby
-# server also goes to ghcr.io/yeti47/open-nations-lobby (linux/amd64 and
-# arm64), tagged 1.2.3 and 1.2; "latest" only for releases, not pre-releases.
+# once every platform's archive, the content packs zip and SHA256SUMS are
+# attached. The lobby server also goes to ghcr.io/yeti47/open-nations-lobby
+# (linux/amd64 and arm64), tagged 1.2.3 and 1.2; "latest" only for releases,
+# not pre-releases.
 name: Release
 
 on:
@@ -42,6 +43,8 @@ jobs:
             bash .github/scripts/package.sh "${target%/*}" "${target#*/}"
           done
           build/open-nations-${TAG}-linux-amd64/open-nations -version
+      - name: Content packs
+        run: bash .github/scripts/package-packs.sh
       - name: Create the draft release
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then

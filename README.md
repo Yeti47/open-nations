@@ -134,7 +134,8 @@ sends the secret over `wss://`, or to a server on the same machine. See
   `offices` (a gold income per nation: a new building and its resident
   unit), `heavy_archers` (a new unit, weapon and research), `armed_towers`
   (Look-out towers that shoot), `regeneration` (units heal out of battle)
-  and `bow_rebalance` (value overrides only). Copy a pack's folder into
+  and `bow_rebalance` (value overrides only). Each release also has them
+  as `open-nations-<version>-content-packs.zip`. Copy a pack's folder into
   your packs folder, or run them in place:
 
 ```sh
