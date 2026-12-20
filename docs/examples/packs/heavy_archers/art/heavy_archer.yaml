@@ -1,14 +1,36 @@
-# Pack art (docs/modding/content-packs.md, "Art (PNG)"). Generated with PixelLab from a text
-# description of the style; no original art was used as input.
+# Pack art (docs/modding/content-packs.md, "Art (PNG)"). A 3D model
+# rendered in the game's projection by the offices pack's bake.go
+# (docs/examples/packs/offices/art/bake.go). The model was made with Meshy
+# from a text description of the faction's look (a tanned Amazon warrior in
+# golden bronze armour with a red-crested helmet and a quiver); no original
+# art was used as input. Geometry Meshy 7.5 in a T-pose, task
+# 01a29398-a288-7134-8aa9-022b3ac9ebef; texture Meshy 7, task
+# 01a293a5-764d-7073-8045-9bbeaacc0cf0; rig and walk, task
+# 01a293aa-be29-70ed-9aef-7dc4a8ed4823; the shot is Meshy's "Archery Shot"
+# action, task 01a293ab-04d1-7114-92d0-dc0dce0caff6. The bow is not in the
+# model: bake.go -bow builds it in her left hand, the string drawn to her
+# right hand while she aims. The .glb files are not in the pack.
+# raw/heavy_archer_*_pixellab.png are the earlier PixelLab pictures.
 #
 # The Archer this unit extends has two display sets: walk (MG) and
-# work_alt (ST, the shot). The art must have exactly those. Both sheets
-# were cut from one origin and scaled by 3/4, so the one hotspot fits both.
-# The shot matches the Archer's: 12 frames at 7 a second (the original's
-# default rate), the arrow loosed around frame 7, where the shot sound
-# plays (units.yaml sound:) and the shot flies.
-hotspot: [26, 63]          # the ground anchor in frame pixels (feet + 12, like the Archer's)
+# work_alt (ST, the shot). The art must have exactly those. Both are baked
+# with -bind (size and ground point from the rig's rest pose) into the same
+# frame, so the one hotspot fits both:
+#
+#   walk: -unit -bow -bowaxis -0.6310,0.0741,0.7722 -bind -height 46
+#         -frame 64x60 -anchor 32,56
+#   shot: -unit -bow -bowaim 3 -bind -turn 90 -height 46 -frame 64x60
+#         -anchor 32,56 -icon heavy_archer_icon.png
+#         -times 1.3,1.55,1.8,2.05,2.3,2.6,3.6,4.0,4.2,4.4,4.65,4.95
+#
+# The shot aims to the model's left, so -turn 90 points it along the
+# facing; -bowaim 3 stands the bow upright at the aim and prints the
+# -bowaxis the walk reuses. The shot matches the Archer's: 12 frames at 7 a
+# second (the original's default rate), the string drawn in frames 4..6 and
+# loosed at frame 7, where the shot sound plays (units.yaml sound:) and the
+# shot flies.
+hotspot: [32, 68]          # the ground anchor in frame pixels (feet + 12)
 icon: heavy_archer_icon.png
 sets:
-  walk:     {sheet: heavy_archer_walk.png, frame: [54, 54], frames: 8}            # rows MG0..MG7, clockwise from north
-  work_alt: {sheet: heavy_archer_shot.png, frame: [63, 54], frames: 12, fps: 7}  # the shot, same rows
+  walk:     {sheet: heavy_archer_walk.png, frame: [64, 60], frames: 8}            # rows MG0..MG7, clockwise from north
+  work_alt: {sheet: heavy_archer_shot.png, frame: [64, 60], frames: 12, fps: 7}  # the shot, same rows

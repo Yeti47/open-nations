@@ -25,6 +25,20 @@
 //	go run bake.go -unit -glb clerk_walk.glb -out clerk_walk.png \
 //	    -icon clerk_icon.png -height 40
 //
+// A one-shot action (a shot) is sampled over -window t0,t1 seconds, first
+// and last frame included, or at the -times given, instead of as a loop;
+// -turn turns the model first, to aim a side-on shot along the facing.
+// -bow puts a bow, built here, into a Mixamo rig's left hand (bowProp):
+// the heavy archers pack's shot, for example:
+//
+//	go run bake.go -unit -bow -bowaim 3 -bind -turn 90 -glb shot.glb \
+//	    -out heavy_archer_shot.png -height 46 -frame 64x60 -anchor 32,56 \
+//	    -times 1.3,1.55,1.8,2.05,2.3,2.6,3.6,4.0,4.2,4.4,4.65,4.95
+//
+// Sets of one unit share one hotspot, so bake each with -bind: the size
+// and the ground point then come from the rig's rest pose, the same for
+// every clip of the model, instead of from the clip's first frame.
+//
 // The models themselves are not in the pack (each building's art YAML names
 // where its model came from); the rendered pictures in raw/ are.
 //
@@ -53,6 +67,8 @@ import (
 	"math"
 	"os"
 	"sort"
+	"strconv"
+	"strings"
 
 	_ "golang.org/x/image/webp"
 )
@@ -90,6 +106,13 @@ func main() {
 	frames := flag.Int("frames", 8, "unit: animation frames per facing")
 	animName := flag.String("anim", "", "unit: the animation (name or index; default the first)")
 	icon := flag.String("icon", "", "unit: also write the 45x45 panel icon")
+	window := flag.String("window", "", "unit: a one-shot action's time window t0,t1 in seconds (default: one loop of the whole clip)")
+	times := flag.String("times", "", "unit: a one-shot action's sample times in seconds, comma separated (sets -frames)")
+	turn := flag.Float64("turn", 0, "unit: degrees to turn the model clockwise (seen from above) before the facings, e.g. to aim a side-on shot along the facing")
+	bind := flag.Bool("bind", false, "unit: size and ground point from the rest pose, not the clip's first frame")
+	bow := flag.Bool("bow", false, "unit: put a bow into the rig's left hand (mixamorig:LeftHand)")
+	bowAxis := flag.String("bowaxis", "", "unit: the bow's direction in the hand bone's own frame, x,y,z")
+	bowAim := flag.Float64("bowaim", -1, "unit: take -bowaxis from the clip: the bow is upright at this time (s)")
 	flag.Parse()
 	if *glbPath == "" || *out == "" {
 		flag.Usage()
@@ -106,6 +129,21 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if *unit && *bow {
+		if sc.bow, err = newBow(sc); err != nil {
+			log.Fatal(err)
+		}
+		switch {
+		case *bowAxis != "":
+			var a vec
+			if _, err := fmt.Sscanf(*bowAxis, "%g,%g,%g", &a[0], &a[1], &a[2]); err != nil {
+				log.Fatalf("-bowaxis: %v", err)
+			}
+			sc.bow.axis = a.norm()
+		case *bowAim >= 0:
+			sc.bow.upright(sc, 0, *bowAim)
+		}
+	}
 	if *unit {
 		var u unitBake
 		if _, err := fmt.Sscanf(*frame, "%dx%d", &u.fw, &u.fh); err != nil {
@@ -114,7 +152,24 @@ func main() {
 		if _, err := fmt.Sscanf(*anchor, "%g,%g", &u.ax, &u.ay); err != nil {
 			log.Fatalf("-anchor: %v", err)
 		}
-		u.height, u.frames, u.ss, u.sat = *height, *frames, *ss, *sat
+		u.height, u.frames, u.ss, u.sat, u.bind = *height, *frames, *ss, *sat, *bind
+		u.turn = *turn * math.Pi / 180
+		u.t0, u.t1 = -1, -1
+		if *times != "" {
+			for _, f := range strings.Split(*times, ",") {
+				v, err := strconv.ParseFloat(strings.TrimSpace(f), 64)
+				if err != nil {
+					log.Fatalf("-times: %v", err)
+				}
+				u.times = append(u.times, v)
+			}
+			u.frames = len(u.times)
+		}
+		if *window != "" {
+			if _, err := fmt.Sscanf(*window, "%g,%g", &u.t0, &u.t1); err != nil || u.t1 <= u.t0 || u.frames < 2 {
+				log.Fatalf("-window: want t0,t1 with t0 < t1 and at least 2 frames")
+			}
+		}
 		u.anim = -1
 		for i, a := range sc.anims {
 			if a.name == *animName || fmt.Sprint(i) == *animName || (*animName == "" && i == 0) {
@@ -229,6 +284,7 @@ type gltf struct {
 		Rotation    []float64 `json:"rotation"`
 		Scale       []float64 `json:"scale"`
 		Skin        *int      `json:"skin"`
+		Name        string    `json:"name"`
 	} `json:"nodes"`
 	Skins []struct {
 		Joints              []int `json:"joints"`
@@ -302,6 +358,9 @@ type scene struct {
 	prims []prim
 	skins []skin
 	anims []anim
+	names []string // node names
+	// bow, when set, adds a bow to every pose (-bow).
+	bow *bowProp
 }
 
 type node struct {
@@ -470,6 +529,7 @@ func loadGLB(path string) (*scene, error) {
 			n.s = vec{nd.Scale[0], nd.Scale[1], nd.Scale[2]}
 		}
 		sc.nodes = append(sc.nodes, n)
+		sc.names = append(sc.names, nd.Name)
 	}
 	for _, s := range g.Skins {
 		sk := skin{joints: s.Joints}
@@ -661,9 +721,9 @@ func slerp(a, b [4]float64, u float64) [4]float64 {
 	return q
 }
 
-// pose builds the model's triangles with animation an (-1: none) at time
-// t seconds, skinned meshes deformed by their joints.
-func (sc *scene) pose(an int, t float64) *model {
+// world is every node's world matrix at time t of animation an (an < 0:
+// the rest pose).
+func (sc *scene) world(an int, t float64) [][16]float64 {
 	nodes := append([]node(nil), sc.nodes...)
 	if an >= 0 {
 		for _, c := range sc.anims[an].channels {
@@ -696,6 +756,13 @@ func (sc *scene) pose(an int, t float64) *model {
 	for _, r := range sc.roots {
 		walk(r, identity())
 	}
+	return world
+}
+
+// pose builds the model's triangles with animation an (-1: none) at time
+// t seconds, skinned meshes deformed by their joints.
+func (sc *scene) pose(an int, t float64) *model {
+	world := sc.world(an, t)
 	m := &model{mats: sc.mats, tex: sc.tex, clip: math.Inf(1)}
 	for _, p := range sc.prims {
 		// Each vertex's transform: the node's, or its joints' blend.
@@ -748,6 +815,9 @@ func (sc *scene) pose(an int, t float64) *model {
 			}
 			m.tris = append(m.tris, t)
 		}
+	}
+	if sc.bow != nil {
+		sc.bow.add(m, world)
 	}
 	return m
 }
@@ -1151,6 +1221,10 @@ type unitBake struct {
 	frames, anim int
 	ss           int
 	sat          float64
+	t0, t1       float64 // a one-shot window; t0 < 0 for a loop
+	bind         bool
+	turn         float64 // radians, added to every facing
+	times        []float64
 }
 
 func (u *unitBake) bake(sc *scene, out, iconPath string) {
@@ -1159,9 +1233,18 @@ func (u *unitBake) bake(sc *scene, out, iconPath string) {
 		dur = sc.anims[u.anim].dur
 	}
 	at := func(i int) float64 { return dur * float64(i) / float64(u.frames) }
-	// Size and centre from the first frame: its height and the middle of
-	// its feet (the lowest tenth).
-	rest := sc.pose(u.anim, 0)
+	if u.t0 >= 0 {
+		at = func(i int) float64 { return u.t0 + (u.t1-u.t0)*float64(i)/float64(u.frames-1) }
+	}
+	if u.times != nil {
+		at = func(i int) float64 { return u.times[i] }
+	}
+	// Size and centre from the first frame (or with bind the rest pose):
+	// its height and the middle of its feet (the lowest tenth).
+	rest := sc.pose(u.anim, at(0))
+	if u.bind {
+		rest = sc.pose(-1, 0)
+	}
 	lo, hi := bounds(rest)
 	cut := lo[1] + (hi[1]-lo[1])*0.1
 	var fx, fz []float64
@@ -1195,7 +1278,7 @@ func (u *unitBake) bake(sc *scene, out, iconPath string) {
 	sheet := image.NewNRGBA(image.Rect(0, 0, u.fw*u.frames, u.fh*8))
 	for f := 0; f < 8; f++ {
 		for i, m := range poses {
-			img := render(turned(m, facing(f)), u.ss, u.sat)
+			img := render(turned(m, facing(f)-u.turn), u.ss, u.sat)
 			for y := 0; y < u.fh; y++ {
 				for x := 0; x < u.fw; x++ {
 					sheet.SetNRGBA(i*u.fw+x, f*u.fh+y, img.NRGBAAt(x, y))
@@ -1210,7 +1293,7 @@ func (u *unitBake) bake(sc *scene, out, iconPath string) {
 		// The icon: the first frame facing the viewer's lower left,
 		// scaled to 41 pixels high in a 45 x 45 square.
 		cam = camera{w: 45, h: 45, ox: 22.5, oy: 43, s: 41 / u.height}
-		write(iconPath, render(turned(poses[0], facing(5)), u.ss, u.sat))
+		write(iconPath, render(turned(poses[0], facing(5)-u.turn), u.ss, u.sat))
 		log.Printf("icon -> %s", iconPath)
 	}
 }
@@ -1268,4 +1351,168 @@ func torso(m *model, lo, hi float64) (x, z float64) {
 		return 0, 0
 	}
 	return x / float64(n), z / float64(n)
+}
+
+// --- the bow prop ---
+
+// bowProp is a rigid bow held in the rig's left hand: a curved, tapered
+// wooden stave through the fist and a straight string between its tips. A
+// model made in a T-pose rarely keeps a hand-held bow, and one skinned to
+// the hand would bend with the fingers, so the bow is built here. Each pose
+// places it from three bones: the grip is in the fist (hand to finger tip),
+// the stave keeps one direction in the hand's own frame (-bowaxis, or from
+// -bowaim the direction that is upright at the aim; by default the one
+// lying front to back in the rest pose), square to the fingers, and its
+// back faces the way the forearm points, so the string is towards the
+// archer when the arm is raised to shoot. While the right hand draws (it
+// is behind the bow, near the grip) the string runs to it and an arrow
+// lies on the bow.
+type bowProp struct {
+	hand, tip, fore int // node indices
+	draw            int // the right hand, -1 none
+	axis            vec // the stave's direction in the hand's own frame
+	size            float64
+	wood, string    int // material indices
+}
+
+func newBow(sc *scene) (*bowProp, error) {
+	find := func(name string) int {
+		for i, n := range sc.names {
+			if n == name {
+				return i
+			}
+		}
+		return -1
+	}
+	b := &bowProp{hand: find("mixamorig:LeftHand"), tip: find("mixamorig:LeftHandMiddle4"),
+		fore: find("mixamorig:LeftForeArm")}
+	b.draw = find("mixamorig:RightHand")
+	if b.hand < 0 || b.tip < 0 || b.fore < 0 {
+		return nil, fmt.Errorf("-bow: the rig has no mixamorig:LeftHand, LeftHandMiddle4 and LeftForeArm")
+	}
+	// The rest pose's height sets the bow's size, and its hand the axis.
+	rest := sc.bow
+	sc.bow = nil
+	m := sc.pose(-1, 0)
+	sc.bow = rest
+	lo, hi := bounds(m)
+	b.size = hi[1] - lo[1]
+	// By default the stave lies front to back in the rest pose's hand.
+	w := sc.world(-1, 0)
+	for k := 0; k < 3; k++ {
+		b.axis[k] = vec{w[b.hand][4*k], w[b.hand][4*k+1], w[b.hand][4*k+2]}.norm()[2]
+	}
+	b.axis = b.axis.norm()
+	// Linear colours: dark varnished wood, a pale string.
+	b.wood = len(sc.mats)
+	sc.mats = append(sc.mats, material{factor: [4]float64{0.13, 0.055, 0.018, 1}, tex: -1},
+		material{factor: [4]float64{0.75, 0.68, 0.48, 1}, tex: -1})
+	b.string = b.wood + 1
+	return b, nil
+}
+
+// upright sets the stave's direction so that the bow stands upright (along
+// the world's vertical, square to the fingers) at time t of animation an,
+// and logs it for -bowaxis.
+func (b *bowProp) upright(sc *scene, an int, t float64) {
+	w := sc.world(an, t)
+	for k := 0; k < 3; k++ {
+		b.axis[k] = vec{w[b.hand][4*k], w[b.hand][4*k+1], w[b.hand][4*k+2]}.norm()[1]
+	}
+	b.axis = b.axis.norm()
+	log.Printf("bow axis in the hand's frame: -bowaxis %.4f,%.4f,%.4f", b.axis[0], b.axis[1], b.axis[2])
+}
+
+// add appends the bow, placed by the bones' world matrices, to m.
+func (b *bowProp) add(m *model, world [][16]float64) {
+	at := func(n int) vec { return vec{world[n][12], world[n][13], world[n][14]} }
+	hand, tip, fore := at(b.hand), at(b.tip), at(b.fore)
+	grip := hand.add(tip.sub(hand).mul(0.45))
+	var u vec
+	for k := 0; k < 3; k++ {
+		u = u.add(vec{world[b.hand][4*k], world[b.hand][4*k+1], world[b.hand][4*k+2]}.norm().mul(b.axis[k]))
+	}
+	finger := tip.sub(hand).norm()
+	u = u.sub(finger.mul(u.dot(finger))).norm() // square to the fingers
+	f := hand.sub(fore)
+	f = f.sub(u.mul(f.dot(u))).norm() // the back of the bow
+	length, depth := 0.72*b.size, 0.09*b.size
+	// The stave's centre line at s in -1..1: the tips curve towards the
+	// string.
+	line := func(s float64) vec {
+		return grip.add(u.mul(s * length / 2)).sub(f.mul(depth * s * s))
+	}
+	radius := func(s float64) float64 { return b.size * (0.014 - 0.007*math.Abs(s)) }
+	tube(m, b.wood, 24, func(i, n int) (vec, float64) {
+		s := -1 + 2*float64(i)/float64(n)
+		return line(s), radius(s)
+	})
+	a, c := line(-1), line(1)
+	str := b.size * 0.003
+	// Drawn: the right hand is well behind the bow (on the string's side),
+	// in its plane and within its span. The string then runs to it, and an arrow lies from it
+	// across the grip.
+	if b.draw >= 0 {
+		nock := at(b.draw)
+		back := nock.sub(grip)
+		behind, along := -back.dot(f), math.Abs(back.dot(u))
+		side := back.add(f.mul(behind)).sub(u.mul(back.dot(u)))
+		if behind > 0.12*b.size && behind < 0.45*b.size && along < 0.12*length &&
+			math.Sqrt(side.dot(side)) < 0.12*b.size {
+			for _, tip := range []vec{a, c} {
+				tube(m, b.string, 1, func(i, n int) (vec, float64) {
+					return tip.add(nock.sub(tip).mul(float64(i) / float64(n))), str
+				})
+			}
+			dir := grip.sub(nock).norm()
+			end := grip.add(dir.mul(0.08 * b.size))
+			tube(m, b.string, 1, func(i, n int) (vec, float64) {
+				return nock.add(end.sub(nock).mul(float64(i) / float64(n))), b.size * 0.004
+			})
+			return
+		}
+	}
+	tube(m, b.string, 1, func(i, n int) (vec, float64) {
+		return a.add(c.sub(a).mul(float64(i) / float64(n))), str
+	})
+}
+
+// tube appends a six-sided tube along the n+1 points of path to m.
+func tube(m *model, mat, n int, path func(i, n int) (vec, float64)) {
+	const sides = 6
+	type ring struct{ p, nrm [sides]vec }
+	rings := make([]ring, n+1)
+	for i := 0; i <= n; i++ {
+		c, r := path(i, n)
+		var d vec
+		switch {
+		case i == 0:
+			p1, _ := path(1, n)
+			d = p1.sub(c)
+		default:
+			p0, _ := path(i-1, n)
+			d = c.sub(p0)
+		}
+		d = d.norm()
+		side := d.cross(vec{0, 1, 0})
+		if side.dot(side) < 1e-6 {
+			side = d.cross(vec{1, 0, 0})
+		}
+		side = side.norm()
+		up := side.cross(d)
+		for k := 0; k < sides; k++ {
+			a := 2 * math.Pi * float64(k) / sides
+			nv := side.mul(math.Cos(a)).add(up.mul(math.Sin(a)))
+			rings[i].p[k], rings[i].nrm[k] = c.add(nv.mul(r)), nv
+		}
+	}
+	for i := 0; i < n; i++ {
+		for k := 0; k < sides; k++ {
+			k1 := (k + 1) % sides
+			v := func(ri, kk int) vertex { return vertex{p: rings[ri].p[kk], n: rings[ri].nrm[kk]} }
+			m.tris = append(m.tris,
+				tri{v: [3]vertex{v(i, k), v(i+1, k), v(i+1, k1)}, mat: mat},
+				tri{v: [3]vertex{v(i, k), v(i+1, k1), v(i, k1)}, mat: mat})
+		}
+	}
 }
